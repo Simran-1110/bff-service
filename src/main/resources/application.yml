@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/user_service
+    username: root
+    password: SImran12@#
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+
+logging:
+  level:
+    root: INFO
+    com.nuclei: DEBUG
+
+server:
+  port: 8082
+
+grpc:
+  server:
+    port: 9092
