@@ -22,26 +22,26 @@ public class UsersController {
 
   @PostMapping
   public ResponseEntity<UserView> create(@Valid @RequestBody UserView req, @RequestHeader(value = "Authorization", required = false) String authz) {
-    decorateMDC(authz);
+    addLoggingContext(authz);
     return ResponseEntity.ok(users.create(req));
   }
 
-  @GetMapping("/{id}")
-  public ResponseEntity<UserView> get(@PathVariable String id, @RequestHeader(value = "Authorization", required = false) String authz) {
-    decorateMDC(authz);
-    return ResponseEntity.ok(users.getById(id));
+  @GetMapping("/{userId}")
+  public ResponseEntity<UserView> get(@PathVariable String userId, @RequestHeader(value = "Authorization", required = false) String authz) {
+    addLoggingContext(authz);
+    return ResponseEntity.ok(users.getById(userId));
   }
 
-  @PatchMapping("/{id}")
-  public ResponseEntity<UserView> update(@PathVariable String id, @RequestBody UserView req, @RequestHeader(value = "Authorization", required = false) String authz) {
-    decorateMDC(authz);
-    return ResponseEntity.ok(users.update(id, req));
+  @PatchMapping("/{userId}")
+  public ResponseEntity<UserView> update(@PathVariable String userId, @RequestBody UserView req, @RequestHeader(value = "Authorization", required = false) String authz) {
+    addLoggingContext(authz);
+    return ResponseEntity.ok(users.update(userId, req));
   }
 
-  @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable String id, @RequestHeader(value = "Authorization", required = false) String authz) {
-    decorateMDC(authz);
-    users.delete(id);
+  @DeleteMapping("/{userId}")
+  public ResponseEntity<Void> delete(@PathVariable String userId, @RequestHeader(value = "Authorization", required = false) String authz) {
+    addLoggingContext(authz);
+    users.delete(userId);
     return ResponseEntity.noContent().build();
   }
 
@@ -50,11 +50,11 @@ public class UsersController {
                                              @RequestParam(required=false,name="page_size") Integer pageSize,
                                              @RequestParam(required=false) String role,
                                              @RequestHeader(value = "Authorization", required = false) String authz) {
-    decorateMDC(authz);
+    addLoggingContext(authz);
     return ResponseEntity.ok(users.list(page, pageSize, role));
   }
 
-  private void decorateMDC(String authz) {
+  private void addLoggingContext(String authz) {
     MDC.put("corrId", UUID.randomUUID().toString());
     if (authz != null) MDC.put("authz", authz);
   }

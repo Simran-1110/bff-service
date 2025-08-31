@@ -31,10 +31,16 @@ public class OrderGrpcClient implements IOrderService {
       CreateOrderRequest.Builder b = CreateOrderRequest.newBuilder()
           .setUserId(in.getUserId())
           .setShippingAddress(toAddr(in.getShippingAddress()));
+      
       if (in.getBillingAddress()!=null) b.setBillingAddress(toAddr(in.getBillingAddress()));
       if (in.getPaymentMethod()!=null) b.setPaymentMethod(PaymentMethod.valueOf(in.getPaymentMethod()));
       if (in.getCurrency()!=null) b.setCurrency(in.getCurrency());
       if (idempotencyKey!=null) b.setIdempotencyKey(idempotencyKey);
+      
+      // Add coupons if provided
+      if (in.getAppliedCoupons() != null && !in.getAppliedCoupons().isEmpty()) {
+        b.addAllCoupons(in.getAppliedCoupons());
+      }
 
       for (OrderView.Item it : in.getItems()) {
         RequestOrderItem.Builder ib = RequestOrderItem.newBuilder()
@@ -102,12 +108,17 @@ public class OrderGrpcClient implements IOrderService {
   }
 
   private static Address toAddr(OrderView.Address a) {
-    return Address.newBuilder()
+    Address.Builder builder = Address.newBuilder()
         .setStreetLine1(a.getStreetLine1())
         .setCity(a.getCity())
         .setState(a.getState())
         .setPostalCode(a.getPostalCode())
-        .setCountry(a.getCountry())
-        .build();
+        .setCountry(a.getCountry());
+    
+    if (a.getStreetLine2() != null) {
+      builder.setStreetLine2(a.getStreetLine2());
+    }
+    
+    return builder.build();
   }
 }

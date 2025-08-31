@@ -7,7 +7,7 @@ import lombok.*;
 @Data @NoArgsConstructor @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UserView {
-  private String id;
+  private String userId;
   private String fullName;
   private String email;
   private String phone;
@@ -17,7 +17,7 @@ public class UserView {
 
   public static UserView from(User u) {
     UserView v = new UserView();
-    v.setId(u.getId());
+    v.setUserId(u.getUserId());
     v.setFullName(u.getFullName());
     v.setEmail(u.getEmail());
     v.setPhone(u.getPhone());

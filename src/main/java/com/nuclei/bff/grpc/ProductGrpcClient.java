@@ -28,7 +28,7 @@ public class ProductGrpcClient implements IProductService {
     try {
       RequestProduct.Builder builder = RequestProduct.newBuilder()
           .setName(in.getName())
-          .setPrice(Money.newBuilder().setAmount(in.getPriceMinor()).setCurrency(in.getCurrency()).build())
+          .setPrice(Money.newBuilder().setAmount(in.getPrice()).setCurrency(in.getCurrency()).build())
           .setStockQuantity(in.getStockQuantity())
           .setStatus(ProductStatus.valueOf(in.getStatus()));
       
@@ -57,10 +57,11 @@ public class ProductGrpcClient implements IProductService {
     try {
       UpdateProductRequest.Builder b = UpdateProductRequest.newBuilder().setId(id);
       if (in.getDescription()!=null) b.setDescription(in.getDescription());
-      if (in.getPriceMinor()!=null && in.getCurrency()!=null)
-        b.setPrice(Money.newBuilder().setAmount(in.getPriceMinor()).setCurrency(in.getCurrency()).build());
+      if (in.getPrice()!=null && in.getCurrency()!=null)
+        b.setPrice(Money.newBuilder().setAmount(in.getPrice()).setCurrency(in.getCurrency()).build());
       if (in.getStockQuantity()!=null) b.setStockQuantity(in.getStockQuantity());
       if (in.getStatus()!=null) b.setStatus(ProductStatus.valueOf(in.getStatus()));
+      if (in.getVersion()!=null) b.setExpectedVersion(in.getVersion());
       Product out = stub().updateProduct(b.build()).getProduct();
       return ProductView.from(out);
     } catch (StatusRuntimeException e) {

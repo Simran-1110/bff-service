@@ -5,8 +5,8 @@ logging:
   level:
     root: INFO
     com.nuclei: DEBUG
-    io.grpc: DEBUG
-    io.netty: DEBUG
+    io.grpc: INFO
+    io.netty: INFO
 
 # Disable problematic autoconfiguration
 spring:
@@ -18,17 +18,28 @@ spring:
     enabled: true
   main:
     allow-bean-definition-overriding: true
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
 
 clients:
   user:
-    host: ${USER_SVC_HOST:localhost}
-    port: ${USER_SVC_PORT:9092}
+    host: localhost
+    port: 9092
   product:
-    host: ${PRODUCT_SVC_HOST:localhost}
-    port: ${PRODUCT_SVC_PORT:9091}
+    host: localhost
+    port: 9091
   order:
-    host: ${ORDER_SVC_HOST:localhost}
-    port: ${ORDER_SVC_PORT:9093}
+    host: localhost
+    port: 9093
 
 resilience4j:
   retry:
@@ -38,3 +49,22 @@ resilience4j:
         waitDuration: 200ms
         retryExceptions:
           - org.springframework.web.server.ResponseStatusException
+
+# Cache configuration
+cache:
+  ttl:
+    product:
+      details: 3600    # 1 hour
+      list: 1800      # 30 minutes
+      availability: 300 # 5 minutes
+    user:
+      profile: 1800   # 30 minutes
+      list: 900       # 15 minutes
+      auth: 600       # 10 minutes
+    order:
+      details: 900    # 15 minutes
+      list: 600       # 10 minutes
+      enrichment: 300 # 5 minutes
+    coupon:
+      details: 3600   # 1 hour
+      list: 1800      # 30 minutes

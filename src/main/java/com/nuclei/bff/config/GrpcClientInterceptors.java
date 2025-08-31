@@ -14,6 +14,8 @@ public class GrpcClientInterceptors {
       Metadata.Key.of("x-correlation-id", Metadata.ASCII_STRING_MARSHALLER);
   public static final Metadata.Key<String> HDR_AUTHORIZATION =
       Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER);
+  public static final Metadata.Key<String> HDR_USER_ID =
+      Metadata.Key.of("user-id", Metadata.ASCII_STRING_MARSHALLER);
 
   @Bean
   public ClientInterceptor tracingAndAuthInterceptor() {
@@ -37,6 +39,12 @@ public class GrpcClientInterceptors {
             if (bearer != null) {
               headers.put(HDR_AUTHORIZATION, bearer);
             }
+
+            String userId = MDC.get("userId"); // set by controller from incoming request if present
+            if (userId != null) {
+              headers.put(HDR_USER_ID, userId);
+            }
+
             super.start(responseListener, headers);
           }
         };

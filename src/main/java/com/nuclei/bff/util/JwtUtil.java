@@ -25,17 +25,18 @@ public final class JwtUtil {
     return fromEnv;
   }
 
-  public static String generateToken(final String email, final String role) {
+  public static String generateToken(final String userId, final String role) {
     final Instant now = Instant.now();
     String token = Jwts.builder()
-        .setSubject(email)
+        .setSubject(userId)
         .claim("role", role)
+        .claim("userId", userId)
         .setIssuedAt(Date.from(now))
         .setExpiration(Date.from(now.plusSeconds(3600)))
         .signWith(KEY, SignatureAlgorithm.HS256)
         .compact();
     
-    log.debug("Generated JWT token for user: {} with role: {}", email, role);
+    log.debug("Generated JWT token for user ID: {} with role: {}", userId, role);
     return token;
   }
 
@@ -70,6 +71,16 @@ public final class JwtUtil {
     } catch (Exception e) {
       log.debug("Token validation failed: {}", e.getMessage());
       return false;
+    }
+  }
+
+  public static String getUserIdFromToken(final String token) {
+    try {
+      Claims claims = parseClaims(token);
+      return claims.get("userId", String.class);
+    } catch (Exception e) {
+      log.error("Error extracting user ID from token: {}", e.getMessage());
+      throw e;
     }
   }
 

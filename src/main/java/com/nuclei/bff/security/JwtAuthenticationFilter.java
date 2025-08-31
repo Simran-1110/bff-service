@@ -34,13 +34,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 log.debug("Processing JWT token for request: {} {}", request.getMethod(), request.getRequestURI());
                 
                 if (JwtUtil.isValidToken(jwt)) {
-                    String email = JwtUtil.getEmailFromToken(jwt);
+                    String userId = JwtUtil.getUserIdFromToken(jwt);
                     String role = JwtUtil.getRoleFromToken(jwt);
-                    log.debug("JWT token valid for user: {} with role: {}", email, role);
+                    log.debug("JWT token valid for user ID: {} with role: {}", userId, role);
                     
                     // Create UserDetails directly from token claims (no need to call user service)
                     UserDetails userDetails = User.builder()
-                            .username(email)
+                            .username(userId)
                             .password("") // We don't store passwords in BFF
                             .authorities(Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role)))
                             .accountExpired(false)
@@ -54,7 +54,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     authentication.setDetails(new org.springframework.security.web.authentication.WebAuthenticationDetailsSource().buildDetails(request));
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
-                    log.debug("Authentication set for user: {} with authorities: {}", email, userDetails.getAuthorities());
+                    log.debug("Authentication set for user ID: {} with authorities: {}", userId, userDetails.getAuthorities());
                 } else {
                     log.warn("Invalid JWT token for request: {} {}", request.getMethod(), request.getRequestURI());
                 }

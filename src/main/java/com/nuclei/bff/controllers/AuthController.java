@@ -11,6 +11,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import com.nuclei.bff.dto.LoginResult;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -33,11 +34,11 @@ public class AuthController {
         log.info("User login request for email: {}", request.getEmail());
         
         try {
-            // Direct call to user service for login - no complex authentication flow
-            String token = userService.login(request.getEmail(), request.getPassword());
+            // Direct call to user service for login - returns both token and userId
+            LoginResult loginResult = userService.login(request.getEmail(), request.getPassword());
             
             log.info("User login successful for email: {}", request.getEmail());
-            return ResponseEntity.ok(new LoginResponse(token, "Bearer"));
+            return ResponseEntity.ok(new LoginResponse(loginResult.getAccessToken(), loginResult.getUserId(), "Bearer"));
             
         } catch (Exception e) {
             log.error("Login failed for email: {}", request.getEmail(), e);

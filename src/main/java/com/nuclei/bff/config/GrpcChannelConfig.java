@@ -1,7 +1,6 @@
 package com.nuclei.bff.config;
 
 import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
 import io.grpc.Grpc;
 import io.grpc.ClientInterceptor;
 import lombok.extern.slf4j.Slf4j;
