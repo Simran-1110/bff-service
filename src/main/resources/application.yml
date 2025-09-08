@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 logging:
   level:
@@ -19,9 +19,9 @@ spring:
   main:
     allow-bean-definition-overriding: true
   redis:
-    host: localhost
-    port: 6379
-    database: 0
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
     timeout: 2000ms
     lettuce:
       pool:
@@ -32,14 +32,14 @@ spring:
 
 clients:
   user:
-    host: localhost
-    port: 9092
+    host: ${USERS_HOST:localhost}
+    port: ${USERS_PORT:9092}
   product:
-    host: localhost
-    port: 9091
+    host: ${PRODUCTS_HOST:localhost}
+    port: ${PRODUCTS_PORT:9091}
   order:
-    host: localhost
-    port: 9093
+    host: ${ORDERS_HOST:localhost}
+    port: ${ORDERS_PORT:9093}
 
 resilience4j:
   retry:

@@ -1,7 +1,6 @@
 package com.nuclei.bff.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.nuclei.product.v1.messages.Product;
 import lombok.*;
 
 @Data @NoArgsConstructor @AllArgsConstructor
@@ -17,19 +16,4 @@ public class ProductView {
   private Long version;
   private String createdAt;
   private String updatedAt;
-
-  public static ProductView from(Product p) {
-    ProductView v = new ProductView();
-    v.setId(p.getId());
-    v.setName(p.getName());
-    v.setDescription(p.getDescription());
-    v.setPrice(p.getPrice().getAmount()); // Amount is already in major units
-    v.setCurrency(p.getPrice().getCurrency());
-    v.setStockQuantity(p.getStockQuantity());
-    v.setStatus(p.getStatus().name());
-    v.setVersion(p.getVersion());
-    v.setCreatedAt(p.getCreatedAt());
-    v.setUpdatedAt(p.getUpdatedAt());
-    return v;
-  }
 }

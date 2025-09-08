@@ -15,12 +15,12 @@ import java.util.Objects;
 @Slf4j
 public class ProductServiceFacade {
 
-  private final IProductService IProductService;
+  private final IProductService productService;
   private final ICacheService cacheService;
 
   @Retry(name = "grpc-default")
   public ProductView create(ProductView in) { 
-    ProductView created = IProductService.create(in);
+    ProductView created = productService.create(in);
     // Cache the newly created product
     if (created != null && created.getId() != null) {
       cacheService.setProduct(created.getId(), created);
@@ -41,7 +41,7 @@ public class ProductServiceFacade {
     
     // If not in cache, get from service
     log.debug("Product cache miss for ID: {}", id);
-    ProductView product = IProductService.get(id);
+    ProductView product = productService.get(id);
     
     // Cache the result if found
     if (product != null) {
@@ -53,7 +53,7 @@ public class ProductServiceFacade {
 
   @Retry(name = "grpc-default")
   public ProductView update(String id, ProductView in) { 
-    ProductView updated = IProductService.update(id, in);
+    ProductView updated = productService.update(id, in);
     // Update cache with new data
     if (updated != null) {
       cacheService.setProduct(id, updated);
@@ -65,7 +65,7 @@ public class ProductServiceFacade {
 
   @Retry(name = "grpc-default")
   public boolean delete(String id) { 
-    boolean deleted = IProductService.delete(id);
+    boolean deleted = productService.delete(id);
     // Remove from cache if deletion was successful
     if (deleted) {
       cacheService.invalidateProduct(id);
@@ -90,7 +90,7 @@ public class ProductServiceFacade {
     
     // If not in cache, get from service
     log.debug("Product list cache miss for key: {}", cacheKey);
-    List<ProductView> products = IProductService.list(page, size, onlyAvailable);
+    List<ProductView> products = productService.list(page, size, onlyAvailable);
     
     // Cache the result if found
     if (products != null && !products.isEmpty()) {

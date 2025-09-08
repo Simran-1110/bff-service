@@ -22,15 +22,15 @@ import java.util.stream.Collectors;
 @Slf4j
 public class OrderServiceFacade {
 
-  private final IOrderService IOrderService;
-  private final IUserService IUserService;
-  private final IProductService IProductService;
+  private final IOrderService orderService;
+  private final IUserService userService;
+  private final IProductService productService;
   private final ICacheService cacheService;
 
   /** create order then enrich with user + product snapshots for the frontend */
   @Retry(name = "grpc-default")
   public OrderView create(OrderView in, String idempotencyKey, boolean enrich) {
-    OrderView created = IOrderService.create(in, idempotencyKey);
+    OrderView created = orderService.create(in, idempotencyKey);
     
     // Cache the newly created order
     if (created != null && created.getId() != null) {
@@ -55,7 +55,7 @@ public class OrderServiceFacade {
     
     // If not in cache or enriching, get from service
     log.debug("Order cache miss for ID: {} (enrich: {})", orderId, enrich);
-    OrderView o = IOrderService.get(orderId, enrich);
+    OrderView o = orderService.get(orderId, enrich);
     
     // Cache the result if found (cache the enriched version)
     if (o != null) {
@@ -87,7 +87,7 @@ public class OrderServiceFacade {
     
     // If not in cache or enriching, get from service
     log.debug("Order list cache miss for key: {} (enrich: {})", cacheKey, enrich);
-    List<OrderView> items = IOrderService.list(p, userId, status, createdFrom, createdTo, enrich);
+    List<OrderView> items = orderService.list(p, userId, status, createdFrom, createdTo, enrich);
     
     List<OrderView> result = enrich ? items.stream().map(this::enrich).collect(Collectors.toList()) : items;
     
@@ -101,7 +101,7 @@ public class OrderServiceFacade {
 
   @Retry(name = "grpc-default")
   public OrderView updateStatus(String orderId, UpdateOrderStatusHttpRequest req, boolean enrich) {
-    OrderView o = IOrderService.updateStatus(orderId, req);
+    OrderView o = orderService.updateStatus(orderId, req);
     
     // Update cache with new data
     if (o != null) {
@@ -115,7 +115,7 @@ public class OrderServiceFacade {
 
   @Retry(name = "grpc-default")
   public OrderView cancel(String orderId, String reason, boolean issueRefund, Long expectedVersion, boolean enrich) {
-    OrderView o = IOrderService.cancel(orderId, reason, issueRefund, expectedVersion);
+    OrderView o = orderService.cancel(orderId, reason, issueRefund, expectedVersion);
     
     // Update cache with new data
     if (o != null) {
@@ -136,7 +136,7 @@ public class OrderServiceFacade {
         if (cachedUser != null) {
           o.setUser(cachedUser);
         } else {
-          o.setUser(IUserService.getById(o.getUserId()));
+          o.setUser(userService.getById(o.getUserId()));
           // Cache the user if found
           if (o.getUser() != null) {
             cacheService.setUser(o.getUserId(), o.getUser());
@@ -152,7 +152,7 @@ public class OrderServiceFacade {
           if (cachedProduct != null) {
             i.setProduct(cachedProduct);
           } else {
-            i.setProduct(IProductService.get(i.getProductId()));
+            i.setProduct(productService.get(i.getProductId()));
             // Cache the product if found
             if (i.getProduct() != null) {
               cacheService.setProduct(i.getProductId(), i.getProduct());
