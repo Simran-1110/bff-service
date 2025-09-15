@@ -1,21 +1,72 @@
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/user_service
-    username: root
-    password: SImran12@#
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  sql:
-    init:
-      mode: always
+server:
+  port: ${PORT:8080}
+  servlet:
+    context-path: /bff-service
 
 logging:
   level:
     root: INFO
     com.nuclei: DEBUG
+    io.grpc: INFO
+    io.netty: INFO
 
-server:
-  port: 8082
+# Disable problematic autoconfiguration
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  security:
+    enabled: true
+  main:
+    allow-bean-definition-overriding: true
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
 
-grpc:
-  server:
-    port: 9092
+clients:
+  user:
+    host: ${USERS_HOST:localhost}
+    port: ${USERS_PORT:9092}
+  product:
+    host: ${PRODUCTS_HOST:localhost}
+    port: ${PRODUCTS_PORT:9091}
+  order:
+    host: ${ORDERS_HOST:localhost}
+    port: ${ORDERS_PORT:9093}
+
+resilience4j:
+  retry:
+    instances:
+      grpc-default:
+        maxRetryAttempts: 2
+        waitDuration: 200ms
+        retryExceptions:
+          - org.springframework.web.server.ResponseStatusException
+
+# Cache configuration
+cache:
+  ttl:
+    product:
+      details: 3600    # 1 hour
+      list: 1800      # 30 minutes
+      availability: 300 # 5 minutes
+    user:
+      profile: 1800   # 30 minutes
+      list: 900       # 15 minutes
+      auth: 600       # 10 minutes
+    order:
+      details: 900    # 15 minutes
+      list: 600       # 10 minutes
+      enrichment: 300 # 5 minutes
+    coupon:
+      details: 3600   # 1 hour
+      list: 1800      # 30 minutes
