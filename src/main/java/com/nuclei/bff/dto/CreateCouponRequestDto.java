@@ -6,7 +6,7 @@ import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.DecimalMax;
 
 @Data
-public class CreateCouponHttpRequest {
+public class CreateCouponRequestDto {
     @NotBlank
     private String code;
     

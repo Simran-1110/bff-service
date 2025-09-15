@@ -1,11 +1,11 @@
-package com.nuclei.bff.services;
+package com.nuclei.bff.services.impl;
 
-import com.nuclei.bff.dto.ProductView;
-import com.nuclei.bff.dto.UserView;
-import com.nuclei.bff.dto.OrderView;
-import com.nuclei.bff.dto.CouponView;
+import com.nuclei.bff.dto.CouponDto;
+import com.nuclei.bff.dto.OrderDto;
+import com.nuclei.bff.dto.ProductDto;
+import com.nuclei.bff.dto.UserDto;
+import com.nuclei.bff.services.ICacheService;
 import com.nuclei.bff.util.RedisCacheUtil;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -13,11 +13,16 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class RedisCacheServiceImpl implements ICacheService {
 
+  private static final String UNCHECKED_SUPPRESSION = "unchecked";
+
     private final RedisCacheUtil cacheUtil;
+
+    public RedisCacheServiceImpl(final RedisCacheUtil cacheUtil) {
+        this.cacheUtil = cacheUtil;
+    }
 
     // TTL values from configuration
     @Value("${cache.ttl.product.details:3600}")
@@ -46,134 +51,146 @@ public class RedisCacheServiceImpl implements ICacheService {
 
     // Product caching
     @Override
-    public ProductView getProduct(String productId) {
-        return cacheUtil.get("product:" + productId, ProductView.class);
+    public ProductDto getProduct(final String productId) {
+        return cacheUtil.get("product:" + productId, ProductDto.class);
     }
 
     @Override
-    public void setProduct(String productId, ProductView product) {
+    public void setProduct(final String productId, final ProductDto product) {
         cacheUtil.set("product:" + productId, product, productDetailsTtl);
     }
 
     @Override
-    public List<ProductView> getProductList(String key) {
+    @SuppressWarnings(UNCHECKED_SUPPRESSION)
+    public List<ProductDto> getProductList(final String key) {
         return cacheUtil.get("product:list:" + key, List.class);
     }
 
     @Override
-    public void setProductList(String key, List<ProductView> products) {
+    public void setProductList(final String key, final List<ProductDto> products) {
         cacheUtil.set("product:list:" + key, products, productListTtl);
     }
 
     @Override
-    public void invalidateProduct(String productId) {
+    public void invalidateProduct(final String productId) {
         cacheUtil.delete("product:" + productId);
         // Also invalidate lists that might contain this product
         cacheUtil.deletePattern("product:list:*");
+        log.info("Invalidated product cache for productId: {}", productId);
     }
 
     @Override
     public void invalidateProductLists() {
         cacheUtil.deletePattern("product:list:*");
+        log.info("Invalidated all product list caches");
     }
 
     // User caching
     @Override
-    public UserView getUser(String userId) {
-        return cacheUtil.get("user:" + userId, UserView.class);
+    public UserDto getUser(final String userId) {
+        return cacheUtil.get("user:" + userId, UserDto.class);
     }
 
     @Override
-    public void setUser(String userId, UserView user) {
+    public void setUser(final String userId, final UserDto user) {
         cacheUtil.set("user:" + userId, user, userProfileTtl);
     }
 
     @Override
-    public List<UserView> getUserList(String key) {
+    @SuppressWarnings(UNCHECKED_SUPPRESSION)
+    public List<UserDto> getUserList(final String key) {
         return cacheUtil.get("user:list:" + key, List.class);
     }
 
     @Override
-    public void setUserList(String key, List<UserView> users) {
+    public void setUserList(final String key, final List<UserDto> users) {
         cacheUtil.set("user:list:" + key, users, userListTtl);
     }
 
     @Override
-    public void invalidateUser(String userId) {
+    public void invalidateUser(final String userId) {
         cacheUtil.delete("user:" + userId);
         // Also invalidate lists that might contain this user
         cacheUtil.deletePattern("user:list:*");
+        log.info("Invalidated user cache for userId: {}", userId);
     }
 
     @Override
     public void invalidateUserLists() {
         cacheUtil.deletePattern("user:list:*");
+        log.info("Invalidated all user list caches");
     }
 
     // Order caching
     @Override
-    public OrderView getOrder(String orderId) {
-        return cacheUtil.get("order:" + orderId, OrderView.class);
+    public OrderDto getOrder(final String orderId) {
+        return cacheUtil.get("order:" + orderId, OrderDto.class);
     }
 
     @Override
-    public void setOrder(String orderId, OrderView order) {
+    public void setOrder(final String orderId, final OrderDto order) {
         cacheUtil.set("order:" + orderId, order, orderDetailsTtl);
     }
 
     @Override
-    public List<OrderView> getOrderList(String key) {
+    @SuppressWarnings(UNCHECKED_SUPPRESSION)
+    public List<OrderDto> getOrderList(final String key) {
         return cacheUtil.get("order:list:" + key, List.class);
     }
 
     @Override
-    public void setOrderList(String key, List<OrderView> orders) {
+    public void setOrderList(final String key, final List<OrderDto> orders) {
         cacheUtil.set("order:list:" + key, orders, orderListTtl);
     }
 
     @Override
-    public void invalidateOrder(String orderId) {
+    public void invalidateOrder(final String orderId) {
         cacheUtil.delete("order:" + orderId);
         // Also invalidate lists that might contain this order
         cacheUtil.deletePattern("order:list:*");
+        log.info("Invalidated order cache for orderId: {}", orderId);
     }
 
     @Override
     public void invalidateOrderLists() {
         cacheUtil.deletePattern("order:list:*");
+        log.info("Invalidated all order list caches");
     }
 
     // Coupon caching
     @Override
-    public CouponView getCoupon(String couponId) {
-        return cacheUtil.get("coupon:" + couponId, CouponView.class);
+    public CouponDto getCoupon(final String couponId) {
+        return cacheUtil.get("coupon:" + couponId, CouponDto.class);
     }
 
     @Override
-    public void setCoupon(String couponId, CouponView coupon) {
+    public void setCoupon(final String couponId, final CouponDto coupon) {
         cacheUtil.set("coupon:" + couponId, coupon, couponDetailsTtl);
     }
 
     @Override
-    public List<CouponView> getCouponList(String key) {
+    @SuppressWarnings(UNCHECKED_SUPPRESSION)
+    public List<CouponDto> getCouponList(final String key) {
         return cacheUtil.get("coupon:list:" + key, List.class);
     }
 
     @Override
-    public void setCouponList(String key, List<CouponView> coupons) {
+    public void setCouponList(final String key, final List<CouponDto> coupons) {
         cacheUtil.set("coupon:list:" + key, coupons, couponListTtl);
     }
 
     @Override
-    public void invalidateCoupon(String couponId) {
+    public void invalidateCoupon(final String couponId) {
         cacheUtil.delete("coupon:" + couponId);
         // Also invalidate lists that might contain this coupon
         cacheUtil.deletePattern("coupon:list:*");
+        log.info("Invalidated coupon cache for couponId: {}", couponId);
     }
 
     @Override
     public void invalidateCouponLists() {
         cacheUtil.deletePattern("coupon:list:*");
+        log.info("Invalidated all coupon list caches");
     }
 
     // General cache operations
@@ -183,7 +200,7 @@ public class RedisCacheServiceImpl implements ICacheService {
     }
 
     @Override
-    public void clearByPattern(String pattern) {
+    public void clearByPattern(final String pattern) {
         cacheUtil.deletePattern(pattern);
     }
 }

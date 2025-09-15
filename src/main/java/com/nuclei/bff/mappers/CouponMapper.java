@@ -1,9 +1,13 @@
 package com.nuclei.bff.mappers;
 
-import com.nuclei.bff.dto.CouponView;
+import com.nuclei.bff.dto.CouponDto;
 import com.nuclei.bff.dto.Pagination;
 import com.nuclei.order.v1.messages.Coupon;
-import com.nuclei.order.v1.messages.*;
+import com.nuclei.order.v1.messages.CreateCouponRequest;
+import com.nuclei.order.v1.messages.DeleteCouponRequest;
+import com.nuclei.order.v1.messages.GetCouponByCodeRequest;
+import com.nuclei.order.v1.messages.ListCouponsRequest;
+import com.nuclei.order.v1.messages.UpdateCouponRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -13,12 +17,12 @@ import java.util.stream.Collectors;
 public class CouponMapper {
 
     /**
-     * Maps Coupon gRPC message to CouponView DTO
+     * Maps Coupon gRPC message to CouponDto DTO
      * @param coupon The gRPC Coupon message
-     * @return CouponView DTO object
+     * @return CouponDto DTO object
      */
-    public CouponView toCouponView(Coupon coupon) {
-        CouponView view = new CouponView();
+    public CouponDto toCouponView(final Coupon coupon) {
+        final CouponDto view = new CouponDto();
         view.setId(coupon.getId());
         view.setCode(coupon.getCode());
         view.setDiscountPercentage(coupon.getDiscountPercentage());
@@ -29,11 +33,11 @@ public class CouponMapper {
     }
 
     /**
-     * Maps a list of Coupon gRPC messages to a list of CouponView DTOs
+     * Maps a list of Coupon gRPC messages to a list of CouponDto DTOs
      * @param coupons The list of gRPC Coupon messages
-     * @return List of CouponView DTO objects
+     * @return List of CouponDto DTO objects
      */
-    public List<CouponView> toCouponViewList(List<Coupon> coupons) {
+    public List<CouponDto> toCouponViewList(final List<Coupon> coupons) {
         return coupons.stream()
                 .map(this::toCouponView)
                 .collect(Collectors.toList());
@@ -45,7 +49,8 @@ public class CouponMapper {
      * @param discountPercentage The discount percentage
      * @return CreateCouponRequest object
      */
-    public CreateCouponRequest toCreateCouponRequest(String code, Double discountPercentage) {
+    public CreateCouponRequest toCreateCouponRequest(final String code,
+                                                     final Double discountPercentage) {
         return CreateCouponRequest.newBuilder()
                 .setCode(code)
                 .setDiscountPercentage(discountPercentage)
@@ -57,7 +62,7 @@ public class CouponMapper {
      * @param code The coupon code
      * @return GetCouponByCodeRequest object
      */
-    public GetCouponByCodeRequest toGetCouponByCodeRequest(String code) {
+    public GetCouponByCodeRequest toGetCouponByCodeRequest(final String code) {
         return GetCouponByCodeRequest.newBuilder()
                 .setCode(code)
                 .build();
@@ -70,8 +75,10 @@ public class CouponMapper {
      * @param isActive The active status (optional)
      * @return UpdateCouponRequest object
      */
-    public UpdateCouponRequest toUpdateCouponRequest(String code, Double discountPercentage, Boolean isActive) {
-        UpdateCouponRequest.Builder builder = UpdateCouponRequest.newBuilder()
+    public UpdateCouponRequest toUpdateCouponRequest(final String code,
+                                                     final Double discountPercentage,
+                                                     final Boolean isActive) {
+        final UpdateCouponRequest.Builder builder = UpdateCouponRequest.newBuilder()
                 .setCode(code);
         
         if (discountPercentage != null) {
@@ -89,7 +96,7 @@ public class CouponMapper {
      * @param code The coupon code
      * @return DeleteCouponRequest object
      */
-    public DeleteCouponRequest toDeleteCouponRequest(String code) {
+    public DeleteCouponRequest toDeleteCouponRequest(final String code) {
         return DeleteCouponRequest.newBuilder()
                 .setCode(code)
                 .build();
@@ -101,8 +108,9 @@ public class CouponMapper {
      * @param isActive The active status filter (optional)
      * @return ListCouponsRequest object
      */
-    public ListCouponsRequest toListCouponsRequest(Pagination pagination, Boolean isActive) {
-        ListCouponsRequest.Builder builder = ListCouponsRequest.newBuilder()
+    public ListCouponsRequest toListCouponsRequest(final Pagination pagination,
+                                                   final Boolean isActive) {
+        final ListCouponsRequest.Builder builder = ListCouponsRequest.newBuilder()
                 .setPage(pagination.getPage())
                 .setPageSize(pagination.getPageSize());
         

@@ -7,7 +7,8 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class LoginResult {
+public class LoginResponseDto {
     private String accessToken;
     private String userId;
+    private String tokenType = "Bearer";
 }

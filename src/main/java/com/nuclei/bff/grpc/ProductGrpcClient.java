@@ -1,10 +1,15 @@
 package com.nuclei.bff.grpc;
 
-import com.nuclei.bff.ports.IProductService;
-import com.nuclei.bff.util.GrpcErrorMapper;
-import com.nuclei.bff.dto.ProductView;
+import com.nuclei.bff.services.IProductService;
+import com.nuclei.bff.mappers.GrpcErrorMapper;
+import com.nuclei.bff.dto.ProductDto;
 import com.nuclei.bff.mappers.ProductMapper;
-import com.nuclei.product.v1.messages.*;
+import com.nuclei.product.v1.messages.CreateProductRequest;
+import com.nuclei.product.v1.messages.DeleteProductRequest;
+import com.nuclei.product.v1.messages.GetProductRequest;
+import com.nuclei.product.v1.messages.ListProductsRequest;
+import com.nuclei.product.v1.messages.Product;
+import com.nuclei.product.v1.messages.UpdateProductRequest;
 import com.nuclei.product.v1.services.ProductServiceGrpc;
 import io.grpc.ManagedChannel;
 import io.grpc.StatusRuntimeException;
@@ -25,10 +30,10 @@ public class ProductGrpcClient implements IProductService {
   }
 
   @Override
-  public ProductView create(ProductView in) {
+  public ProductDto create(final ProductDto in) {
     try {
-      CreateProductRequest request = productMapper.toCreateProductRequest(in);
-      Product out = stub().createProduct(request).getProduct();
+      final CreateProductRequest request = productMapper.toCreateProductRequest(in);
+      final Product out = stub().createProduct(request).getProduct();
       return productMapper.toProductView(out);
     } catch (StatusRuntimeException e) {
       throw GrpcErrorMapper.toHttp(e);
@@ -36,9 +41,9 @@ public class ProductGrpcClient implements IProductService {
   }
 
   @Override
-  public ProductView get(String id) {
+  public ProductDto get(final String id) {
     try {
-      GetProductRequest request = productMapper.toGetProductRequest(id);
+      final GetProductRequest request = productMapper.toGetProductRequest(id);
       return productMapper.toProductView(stub().getProduct(request).getProduct());
     } catch (StatusRuntimeException e) {
       throw GrpcErrorMapper.toHttp(e);
@@ -46,10 +51,11 @@ public class ProductGrpcClient implements IProductService {
   }
 
   @Override
-  public ProductView update(String id, ProductView in) {
+  public ProductDto update(final String id,
+                           final ProductDto in) {
     try {
-      UpdateProductRequest request = productMapper.toUpdateProductRequest(id, in);
-      Product out = stub().updateProduct(request).getProduct();
+      final UpdateProductRequest request = productMapper.toUpdateProductRequest(id, in);
+      final Product out = stub().updateProduct(request).getProduct();
       return productMapper.toProductView(out);
     } catch (StatusRuntimeException e) {
       throw GrpcErrorMapper.toHttp(e);
@@ -57,9 +63,9 @@ public class ProductGrpcClient implements IProductService {
   }
 
   @Override
-  public boolean delete(String id) {
+  public boolean delete(final String id) {
     try {
-      DeleteProductRequest request = productMapper.toDeleteProductRequest(id);
+      final DeleteProductRequest request = productMapper.toDeleteProductRequest(id);
       return stub().deleteProduct(request).getSuccess();
     } catch (StatusRuntimeException e) {
       throw GrpcErrorMapper.toHttp(e);
@@ -67,9 +73,26 @@ public class ProductGrpcClient implements IProductService {
   }
 
   @Override
-  public List<ProductView> list(Integer page, Integer pageSize, Boolean onlyAvailable) {
+  public List<ProductDto> list(final Integer page,
+                               final Integer pageSize,
+                               final Boolean onlyAvailable) {
     try {
-      ListProductsRequest request = productMapper.toListProductsRequest(page, pageSize, onlyAvailable);
+      final ListProductsRequest request = productMapper.toListProductsRequest(page, pageSize, onlyAvailable);
+      return productMapper.toProductViewList(stub().listProducts(request).getProductsList());
+    } catch (StatusRuntimeException e) {
+      throw GrpcErrorMapper.toHttp(e);
+    }
+  }
+
+  @Override
+  public List<ProductDto> list(final Integer page,
+                               final Integer pageSize,
+                               final Boolean onlyAvailable,
+                               final Double minPrice,
+                               final Double maxPrice,
+                               final String currency) {
+    try {
+      final ListProductsRequest request = productMapper.toListProductsRequest(page, pageSize, onlyAvailable, minPrice, maxPrice, currency);
       return productMapper.toProductViewList(stub().listProducts(request).getProductsList());
     } catch (StatusRuntimeException e) {
       throw GrpcErrorMapper.toHttp(e);

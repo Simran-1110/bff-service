@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ObjectMapperConfig {
   @Bean
-  ObjectMapper objectMapper() {
-    ObjectMapper om = new ObjectMapper();
+  public ObjectMapper objectMapper() {
+    final ObjectMapper om = new ObjectMapper();
     om.findAndRegisterModules();
     om.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     return om;

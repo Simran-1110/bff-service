@@ -11,7 +11,8 @@ import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServic
 })
 public class BffServiceApplication {
 
-	public static void main(String[] args) {
+	public static void main(final String[] args) {
+
 		SpringApplication.run(BffServiceApplication.class, args);
 	}
 

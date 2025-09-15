@@ -22,12 +22,15 @@ public class GrpcClientInterceptors {
     return new ClientInterceptor() {
       @Override
       public <ReqT, RespT> ClientCall<ReqT, RespT> interceptCall(
-          MethodDescriptor<ReqT, RespT> method, CallOptions callOptions, Channel next) {
+          final MethodDescriptor<ReqT, RespT> method,
+          final CallOptions callOptions,
+          final Channel next
+      ) {
 
         return new ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(
             next.newCall(method, callOptions)) {
           @Override
-          public void start(Listener<RespT> responseListener, Metadata headers) {
+          public void start(final Listener<RespT> responseListener, final Metadata headers) {
             String correlationId = MDC.get("corrId");
             if (correlationId == null) {
               correlationId = UUID.randomUUID().toString();
@@ -35,12 +38,12 @@ public class GrpcClientInterceptors {
             }
             headers.put(HDR_CORRELATION_ID, correlationId);
 
-            String bearer = MDC.get("authz"); // set by controller from incoming request if present
+            final String bearer = MDC.get("authz"); // set by controller from incoming request if present
             if (bearer != null) {
               headers.put(HDR_AUTHORIZATION, bearer);
             }
 
-            String userId = MDC.get("userId"); // set by controller from incoming request if present
+            final String userId = MDC.get("userId"); // set by controller from incoming request if present
             if (userId != null) {
               headers.put(HDR_USER_ID, userId);
             }

@@ -1,11 +1,26 @@
 package com.nuclei.bff.grpc;
 
-import com.nuclei.bff.ports.IUserService;
-import com.nuclei.bff.dto.UserView;
-import com.nuclei.bff.dto.LoginResult;
+import com.nuclei.bff.dto.AddressDto;
+import com.nuclei.bff.dto.UserDto;
+import com.nuclei.bff.services.IUserService;
+import com.nuclei.bff.dto.LoginResultDto;
 import com.nuclei.bff.mappers.UserMapper;
-import com.nuclei.bff.util.GrpcErrorMapper;
-import com.nuclei.user.v1.messages.*;
+import com.nuclei.bff.mappers.GrpcErrorMapper;
+import com.nuclei.user.v1.messages.AddAddressToUserRequest;
+import com.nuclei.user.v1.messages.AddAddressToUserResponse;
+import com.nuclei.user.v1.messages.CreateUserRequest;
+import com.nuclei.user.v1.messages.CreateUserResponse;
+import com.nuclei.user.v1.messages.DeleteUserRequest;
+import com.nuclei.user.v1.messages.DeleteUserResponse;
+import com.nuclei.user.v1.messages.GetUserByIdRequest;
+import com.nuclei.user.v1.messages.GetUserByIdResponse;
+import com.nuclei.user.v1.messages.ListAddressesByUserRequest;
+import com.nuclei.user.v1.messages.ListAddressesByUserResponse;
+import com.nuclei.user.v1.messages.ListUsersRequest;
+import com.nuclei.user.v1.messages.LoginRequest;
+import com.nuclei.user.v1.messages.LoginResponse;
+import com.nuclei.user.v1.messages.UpdateUserRequest;
+import com.nuclei.user.v1.messages.UpdateUserResponse;
 import com.nuclei.user.v1.services.UserServiceGrpc;
 import io.grpc.ManagedChannel;
 import io.grpc.StatusRuntimeException;
@@ -43,12 +58,12 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public UserView create(UserView in) {
+  public UserDto create(final UserDto in) {
     try {
       log.debug("Creating user via gRPC: {}", in.getEmail());
       
-      CreateUserRequest request = userMapper.toCreateUserRequest(in);
-      CreateUserResponse resp = stub().createUser(request);
+      final CreateUserRequest request = userMapper.toCreateUserRequest(in);
+      final CreateUserResponse resp = stub().createUser(request);
       log.debug("User created successfully via gRPC: {}", resp.getUser().getEmail());
       return userMapper.toUserView(resp.getUser());
     } catch (StatusRuntimeException e) {
@@ -58,11 +73,11 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public UserView getById(String id) {
+  public UserDto getById(final String id) {
     try {
       log.debug("Getting user by ID via gRPC: {}", id);
-      GetUserByIdRequest request = userMapper.toGetUserByIdRequest(id);
-      GetUserByIdResponse resp = stub().getUserById(request);
+      final GetUserByIdRequest request = userMapper.toGetUserByIdRequest(id);
+      final GetUserByIdResponse resp = stub().getUserById(request);
       return userMapper.toUserView(resp.getUser());
     } catch (StatusRuntimeException e) {
       log.error("gRPC error getting user by ID: {}", e.getMessage());
@@ -71,7 +86,7 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public UserView getByEmail(String email) {
+  public UserDto getByEmail(final String email) {
     try {
       log.debug("Getting user by email via gRPC: {}", email);
       throw new UnsupportedOperationException("getByEmail not supported in current proto - use getById with userId instead");
@@ -82,12 +97,12 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public UserView update(String userId, UserView in) {
+  public UserDto update(final String userId, final UserDto in) {
     try {
       log.debug("Updating user via gRPC: {}", userId);
       
-      UpdateUserRequest request = userMapper.toUpdateUserRequest(userId, in);
-      UpdateUserResponse resp = stub().updateUser(request);
+      final UpdateUserRequest request = userMapper.toUpdateUserRequest(userId, in);
+      final UpdateUserResponse resp = stub().updateUser(request);
       log.debug("User updated successfully via gRPC: {}", userId);
       return userMapper.toUserView(resp.getUser());
     } catch (StatusRuntimeException e) {
@@ -97,11 +112,11 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public boolean delete(String userId) {
+  public boolean delete(final String userId) {
     try {
       log.debug("Deleting user via gRPC: {}", userId);
-      DeleteUserRequest request = userMapper.toDeleteUserRequest(userId);
-      DeleteUserResponse resp = stub().deleteUser(request);
+      final DeleteUserRequest request = userMapper.toDeleteUserRequest(userId);
+      final DeleteUserResponse resp = stub().deleteUser(request);
       log.debug("User deleted successfully via gRPC: {}", userId);
       return resp.getSuccess();
     } catch (StatusRuntimeException e) {
@@ -111,10 +126,10 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public List<UserView> list(Integer page, Integer pageSize, String role) {
+  public List<UserDto> list(final Integer page, final Integer pageSize, final String role) {
     try {
       log.debug("Listing users via gRPC: page={}, pageSize={}, role={}", page, pageSize, role);
-      ListUsersRequest request = userMapper.toListUsersRequest(page, pageSize, role);
+      final ListUsersRequest request = userMapper.toListUsersRequest(page, pageSize, role);
       return userMapper.toUserViewList(stub().listUsers(request).getUsersList());
     } catch (StatusRuntimeException e) {
       log.error("gRPC error listing users: {}", e.getMessage());
@@ -123,15 +138,43 @@ public class UserGrpcClient implements IUserService {
   }
 
   @Override
-  public LoginResult login(String email, String password) {
+  public LoginResultDto login(final String email, final String password) {
     try {
       log.debug("User login via gRPC: {}", email);
-      LoginRequest request = userMapper.toLoginRequest(email, password);
-      LoginResponse resp = stub().login(request);
+      final LoginRequest request = userMapper.toLoginRequest(email, password);
+      final LoginResponse resp = stub().login(request);
       log.debug("User login successful via gRPC: {}", email);
-      return new LoginResult(resp.getAccessToken(), resp.getUserId());
+      return new LoginResultDto(resp.getAccessToken(), resp.getUserId());
     } catch (StatusRuntimeException e) {
       log.error("gRPC error during login: {}", e.getMessage());
+      throw GrpcErrorMapper.toHttp(e);
+    }
+  }
+
+  @Override
+  public AddressDto addAddressToUser(final String userId, final AddressDto address) {
+    try {
+      log.debug("Adding address to user via gRPC: userId={}", userId);
+      final AddAddressToUserRequest request = userMapper.toAddAddressToUserRequest(userId, address);
+      final AddAddressToUserResponse resp = stub().addAddressToUser(request);
+      log.debug("Address added successfully via gRPC for user: {}", userId);
+      return userMapper.toAddressView(resp.getAddress());
+    } catch (StatusRuntimeException e) {
+      log.error("gRPC error adding address to user: {}", e.getMessage());
+      throw GrpcErrorMapper.toHttp(e);
+    }
+  }
+
+  @Override
+  public List<AddressDto> listAddressesByUser(final String userId) {
+    try {
+      log.debug("Listing addresses for user via gRPC: userId={}", userId);
+      final ListAddressesByUserRequest request = userMapper.toListAddressesByUserRequest(userId);
+      final ListAddressesByUserResponse resp = stub().listAddressesByUser(request);
+      log.debug("Addresses listed successfully via gRPC for user: {}", userId);
+      return userMapper.toAddressViewList(resp.getAddressesList());
+    } catch (StatusRuntimeException e) {
+      log.error("gRPC error listing addresses for user: {}", e.getMessage());
       throw GrpcErrorMapper.toHttp(e);
     }
   }

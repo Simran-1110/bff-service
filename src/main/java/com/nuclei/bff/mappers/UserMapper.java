@@ -1,7 +1,19 @@
 package com.nuclei.bff.mappers;
 
-import com.nuclei.bff.dto.UserView;
-import com.nuclei.user.v1.messages.*;
+import com.nuclei.bff.dto.AddressDto;
+import com.nuclei.bff.dto.UserDto;
+import com.nuclei.user.v1.messages.AddAddressToUserRequest;
+import com.nuclei.user.v1.messages.Address;
+import com.nuclei.user.v1.messages.CreateUserRequest;
+import com.nuclei.user.v1.messages.DeleteUserRequest;
+import com.nuclei.user.v1.messages.Gender;
+import com.nuclei.user.v1.messages.GetUserByIdRequest;
+import com.nuclei.user.v1.messages.ListAddressesByUserRequest;
+import com.nuclei.user.v1.messages.ListUsersRequest;
+import com.nuclei.user.v1.messages.LoginRequest;
+import com.nuclei.user.v1.messages.UpdateUserRequest;
+import com.nuclei.user.v1.messages.User;
+import com.nuclei.user.v1.messages.UserRole;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -11,12 +23,12 @@ import java.util.stream.Collectors;
 public class UserMapper {
 
     /**
-     * Maps User gRPC message to UserView DTO
+     * Maps User gRPC message to UserDto DTO
      * @param user The gRPC User message
-     * @return UserView DTO object
+     * @return UserDto DTO object
      */
-    public UserView toUserView(User user) {
-        UserView view = new UserView();
+    public UserDto toUserView(final User user) {
+        final UserDto view = new UserDto();
         view.setUserId(user.getUserId());
         view.setFullName(user.getFullName());
         view.setEmail(user.getEmail());
@@ -27,31 +39,31 @@ public class UserMapper {
     }
 
     /**
-     * Maps a list of User gRPC messages to a list of UserView DTOs
+     * Maps a list of User gRPC messages to a list of UserDto DTOs
      * @param users The list of gRPC User messages
-     * @return List of UserView DTO objects
+     * @return List of UserDto DTO objects
      */
-    public List<UserView> toUserViewList(List<User> users) {
+    public List<UserDto> toUserViewList(final List<User> users) {
         return users.stream()
                 .map(this::toUserView)
                 .collect(Collectors.toList());
     }
 
     /**
-     * Builds CreateUserRequest from UserView DTO
-     * @param userView The UserView DTO
+     * Builds CreateUserRequest from UserDto DTO
+     * @param user The UserDto DTO
      * @return CreateUserRequest object
      */
-    public CreateUserRequest toCreateUserRequest(UserView userView) {
-        CreateUserRequest.Builder builder = CreateUserRequest.newBuilder()
-                .setFullName(userView.getFullName())
-                .setEmail(userView.getEmail())
-                .setPhone(userView.getPhone())
-                .setGender(Gender.valueOf(userView.getGender()))
-                .setRole(UserRole.valueOf(userView.getRole()));
+    public CreateUserRequest toCreateUserRequest(final UserDto user) {
+        final CreateUserRequest.Builder builder = CreateUserRequest.newBuilder()
+                .setFullName(user.getFullName())
+                .setEmail(user.getEmail())
+                .setPhone(user.getPhone())
+                .setGender(Gender.valueOf(user.getGender()))
+                .setRole(UserRole.valueOf(user.getRole()));
         
-        if (userView.getPassword() != null) {
-            builder.setPassword(userView.getPassword());
+        if (user.getPassword() != null) {
+            builder.setPassword(user.getPassword());
         }
         
         return builder.build();
@@ -62,39 +74,40 @@ public class UserMapper {
      * @param userId The user ID
      * @return GetUserByIdRequest object
      */
-    public GetUserByIdRequest toGetUserByIdRequest(String userId) {
+    public GetUserByIdRequest toGetUserByIdRequest(final String userId) {
         return GetUserByIdRequest.newBuilder()
                 .setUserId(userId)
                 .build();
     }
 
     /**
-     * Builds UpdateUserRequest from user ID and UserView DTO
+     * Builds UpdateUserRequest from user ID and UserDto DTO
      * @param userId The user ID
-     * @param userView The UserView DTO with updated fields
+     * @param user The UserDto DTO with updated fields
      * @return UpdateUserRequest object
      */
-    public UpdateUserRequest toUpdateUserRequest(String userId, UserView userView) {
-        UpdateUserRequest.Builder builder = UpdateUserRequest.newBuilder()
+    public UpdateUserRequest toUpdateUserRequest(final String userId,
+                                                 final UserDto user) {
+        final UpdateUserRequest.Builder builder = UpdateUserRequest.newBuilder()
                 .setUserId(userId);
         
-        if (userView.getFullName() != null) {
-            builder.setFullName(userView.getFullName());
+        if (user.getFullName() != null) {
+            builder.setFullName(user.getFullName());
         }
-        if (userView.getPassword() != null) {
-            builder.setPassword(userView.getPassword());
+        if (user.getPassword() != null) {
+            builder.setPassword(user.getPassword());
         }
-        if (userView.getEmail() != null) {
-            builder.setEmail(userView.getEmail());
+        if (user.getEmail() != null) {
+            builder.setEmail(user.getEmail());
         }
-        if (userView.getPhone() != null) {
-            builder.setPhone(userView.getPhone());
+        if (user.getPhone() != null) {
+            builder.setPhone(user.getPhone());
         }
-        if (userView.getGender() != null) {
-            builder.setGender(Gender.valueOf(userView.getGender()));
+        if (user.getGender() != null) {
+            builder.setGender(Gender.valueOf(user.getGender()));
         }
-        if (userView.getRole() != null) {
-            builder.setRole(UserRole.valueOf(userView.getRole()));
+        if (user.getRole() != null) {
+            builder.setRole(UserRole.valueOf(user.getRole()));
         }
         
         return builder.build();
@@ -105,7 +118,7 @@ public class UserMapper {
      * @param userId The user ID
      * @return DeleteUserRequest object
      */
-    public DeleteUserRequest toDeleteUserRequest(String userId) {
+    public DeleteUserRequest toDeleteUserRequest(final String userId) {
         return DeleteUserRequest.newBuilder()
                 .setUserId(userId)
                 .build();
@@ -118,8 +131,10 @@ public class UserMapper {
      * @param role The role filter (optional)
      * @return ListUsersRequest object
      */
-    public ListUsersRequest toListUsersRequest(Integer page, Integer pageSize, String role) {
-        ListUsersRequest.Builder builder = ListUsersRequest.newBuilder();
+    public ListUsersRequest toListUsersRequest(final Integer page,
+                                               final Integer pageSize,
+                                               final String role) {
+        final ListUsersRequest.Builder builder = ListUsersRequest.newBuilder();
         
         if (page != null) {
             builder.setPage(page);
@@ -135,15 +150,88 @@ public class UserMapper {
     }
 
     /**
-     * Builds LoginRequest from email and password
+     * Builds LoginRequestDto from email and password
      * @param email The user email
      * @param password The user password
-     * @return LoginRequest object
+     * @return LoginRequestDto object
      */
-    public LoginRequest toLoginRequest(String email, String password) {
+    public LoginRequest toLoginRequest(final String email,
+                                       final String password) {
         return LoginRequest.newBuilder()
                 .setEmail(email)
                 .setPassword(password)
+                .build();
+    }
+
+    /**
+     * Maps Address gRPC message to AddressDto DTO
+     * @param address The gRPC Address message
+     * @return AddressDto DTO object
+     */
+    public AddressDto toAddressView(final Address address) {
+        return AddressDto.builder()
+                .streetLine1(address.getStreetLine1())
+                .streetLine2(address.hasStreetLine2() ? address.getStreetLine2() : "")
+                .city(address.getCity())
+                .state(address.getState())
+                .postalCode(address.getPostalCode())
+                .country(address.getCountry())
+                .build();
+    }
+
+    /**
+     * Maps a list of Address gRPC messages to a list of AddressDto DTOs
+     * @param addresses The list of gRPC Address messages
+     * @return List of AddressDto DTO objects
+     */
+    public List<AddressDto> toAddressViewList(final List<Address> addresses) {
+        return addresses.stream()
+                .map(this::toAddressView)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Builds Address from AddressDto DTO
+     * @param address The AddressDto DTO
+     * @return Address object
+     */
+    public Address toAddress(final AddressDto address) {
+        final Address.Builder builder = Address.newBuilder()
+                .setStreetLine1(address.getStreetLine1())
+                .setCity(address.getCity())
+                .setState(address.getState())
+                .setPostalCode(address.getPostalCode())
+                .setCountry(address.getCountry());
+        
+        if (address.getStreetLine2() != null) {
+            builder.setStreetLine2(address.getStreetLine2());
+        }
+        
+        return builder.build();
+    }
+
+    /**
+     * Builds AddAddressToUserRequest from user ID and AddressDto DTO
+     * @param userId The user ID
+     * @param address The AddressDto DTO
+     * @return AddAddressToUserRequest object
+     */
+    public AddAddressToUserRequest toAddAddressToUserRequest(final String userId,
+                                                             final AddressDto address) {
+        return AddAddressToUserRequest.newBuilder()
+                .setUserId(userId)
+                .setAddress(toAddress(address))
+                .build();
+    }
+
+    /**
+     * Builds ListAddressesByUserRequest from user ID
+     * @param userId The user ID
+     * @return ListAddressesByUserRequest object
+     */
+    public ListAddressesByUserRequest toListAddressesByUserRequest(final String userId) {
+        return ListAddressesByUserRequest.newBuilder()
+                .setUserId(userId)
                 .build();
     }
 }

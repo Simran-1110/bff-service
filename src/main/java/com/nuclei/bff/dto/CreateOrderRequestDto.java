@@ -9,24 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 @Data
-public class CreateOrderHttpRequest {
-
-  @Data
-  public static class Item {
-    @NotBlank private String productId;
-    @Positive private int quantity;
-    private Map<String,String> metadata;
-  }
-
-  @Data
-  public static class Address {
-    @NotBlank private String streetLine1;
-    private String streetLine2;
-    @NotBlank private String city;
-    @NotBlank private String state;
-    @NotBlank private String postalCode;
-    @NotBlank private String country;
-  }
+public class CreateOrderRequestDto {
 
   @NotEmpty private List<Item> items;
   @NotBlank private String currency; // e.g., "INR"
@@ -51,4 +34,21 @@ public class CreateOrderHttpRequest {
   // Optional fields
   private String idempotencyKey;
   private List<String> coupons; // Coupon codes to apply
+
+  @Data
+  public static class Item {
+    @NotBlank private String productId;
+    @Positive private int quantity;
+    private Map<String,String> metadata;
+  }
+
+  @Data
+  public static class Address {
+    @NotBlank private String streetLine1;
+    private String streetLine2;
+    @NotBlank private String city;
+    @NotBlank private String state;
+    @NotBlank private String postalCode;
+    @NotBlank private String country;
+  }
 }

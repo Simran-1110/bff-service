@@ -1,7 +1,15 @@
 package com.nuclei.bff.mappers;
 
-import com.nuclei.bff.dto.ProductView;
-import com.nuclei.product.v1.messages.*;
+import com.nuclei.bff.dto.ProductDto;
+import com.nuclei.product.v1.messages.CreateProductRequest;
+import com.nuclei.product.v1.messages.DeleteProductRequest;
+import com.nuclei.product.v1.messages.GetProductRequest;
+import com.nuclei.product.v1.messages.ListProductsRequest;
+import com.nuclei.product.v1.messages.Money;
+import com.nuclei.product.v1.messages.Product;
+import com.nuclei.product.v1.messages.ProductStatus;
+import com.nuclei.product.v1.messages.RequestProduct;
+import com.nuclei.product.v1.messages.UpdateProductRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -11,12 +19,12 @@ import java.util.stream.Collectors;
 public class ProductMapper {
 
     /**
-     * Maps Product gRPC message to ProductView DTO
+     * Maps Product gRPC message to ProductDto DTO
      * @param product The gRPC Product message
-     * @return ProductView DTO object
+     * @return ProductDto DTO object
      */
-    public ProductView toProductView(Product product) {
-        ProductView view = new ProductView();
+    public ProductDto toProductView(final Product product) {
+        final ProductDto view = new ProductDto();
         view.setId(product.getId());
         view.setName(product.getName());
         view.setDescription(product.getDescription());
@@ -31,46 +39,46 @@ public class ProductMapper {
     }
 
     /**
-     * Maps a list of Product gRPC messages to a list of ProductView DTOs
+     * Maps a list of Product gRPC messages to a list of ProductDto DTOs
      * @param products The list of gRPC Product messages
-     * @return List of ProductView DTO objects
+     * @return List of ProductDto DTO objects
      */
-    public List<ProductView> toProductViewList(List<Product> products) {
+    public List<ProductDto> toProductViewList(final List<Product> products) {
         return products.stream()
                 .map(this::toProductView)
                 .collect(Collectors.toList());
     }
 
     /**
-     * Builds RequestProduct from ProductView DTO
-     * @param productView The ProductView DTO
+     * Builds RequestProduct from ProductDto DTO
+     * @param productDto The ProductDto DTO
      * @return RequestProduct object
      */
-    public RequestProduct toRequestProduct(ProductView productView) {
-        RequestProduct.Builder builder = RequestProduct.newBuilder()
-                .setName(productView.getName())
+    public RequestProduct toRequestProduct(final ProductDto productDto) {
+        final RequestProduct.Builder builder = RequestProduct.newBuilder()
+                .setName(productDto.getName())
                 .setPrice(Money.newBuilder()
-                        .setAmount(productView.getPrice())
-                        .setCurrency(productView.getCurrency())
+                        .setAmount(productDto.getPrice())
+                        .setCurrency(productDto.getCurrency())
                         .build())
-                .setStockQuantity(productView.getStockQuantity())
-                .setStatus(ProductStatus.valueOf(productView.getStatus()));
+                .setStockQuantity(productDto.getStockQuantity())
+                .setStatus(ProductStatus.valueOf(productDto.getStatus()));
         
-        if (productView.getDescription() != null) {
-            builder.setDescription(productView.getDescription());
+        if (productDto.getDescription() != null) {
+            builder.setDescription(productDto.getDescription());
         }
         
         return builder.build();
     }
 
     /**
-     * Builds CreateProductRequest from ProductView DTO
-     * @param productView The ProductView DTO
+     * Builds CreateProductRequest from ProductDto DTO
+     * @param product The ProductDto DTO
      * @return CreateProductRequest object
      */
-    public CreateProductRequest toCreateProductRequest(ProductView productView) {
+    public CreateProductRequest toCreateProductRequest(final ProductDto product) {
         return CreateProductRequest.newBuilder()
-                .setProduct(toRequestProduct(productView))
+                .setProduct(toRequestProduct(product))
                 .build();
     }
 
@@ -79,39 +87,40 @@ public class ProductMapper {
      * @param id The product ID
      * @return GetProductRequest object
      */
-    public GetProductRequest toGetProductRequest(String id) {
+    public GetProductRequest toGetProductRequest(final String id) {
         return GetProductRequest.newBuilder()
                 .setId(id)
                 .build();
     }
 
     /**
-     * Builds UpdateProductRequest from product ID and ProductView DTO
+     * Builds UpdateProductRequest from product ID and ProductDto DTO
      * @param id The product ID
-     * @param productView The ProductView DTO with updated fields
+     * @param product The ProductDto DTO with updated fields
      * @return UpdateProductRequest object
      */
-    public UpdateProductRequest toUpdateProductRequest(String id, ProductView productView) {
-        UpdateProductRequest.Builder builder = UpdateProductRequest.newBuilder()
+    public UpdateProductRequest toUpdateProductRequest(final String id,
+                                                       final ProductDto product) {
+        final UpdateProductRequest.Builder builder = UpdateProductRequest.newBuilder()
                 .setId(id);
         
-        if (productView.getDescription() != null) {
-            builder.setDescription(productView.getDescription());
+        if (product.getDescription() != null) {
+            builder.setDescription(product.getDescription());
         }
-        if (productView.getPrice() != null && productView.getCurrency() != null) {
+        if (product.getPrice() != null && product.getCurrency() != null) {
             builder.setPrice(Money.newBuilder()
-                    .setAmount(productView.getPrice())
-                    .setCurrency(productView.getCurrency())
+                    .setAmount(product.getPrice())
+                    .setCurrency(product.getCurrency())
                     .build());
         }
-        if (productView.getStockQuantity() != null) {
-            builder.setStockQuantity(productView.getStockQuantity());
+        if (product.getStockQuantity() != null) {
+            builder.setStockQuantity(product.getStockQuantity());
         }
-        if (productView.getStatus() != null) {
-            builder.setStatus(ProductStatus.valueOf(productView.getStatus()));
+        if (product.getStatus() != null) {
+            builder.setStatus(ProductStatus.valueOf(product.getStatus()));
         }
-        if (productView.getVersion() != null) {
-            builder.setExpectedVersion(productView.getVersion());
+        if (product.getVersion() != null) {
+            builder.setExpectedVersion(product.getVersion());
         }
         
         return builder.build();
@@ -122,7 +131,7 @@ public class ProductMapper {
      * @param id The product ID
      * @return DeleteProductRequest object
      */
-    public DeleteProductRequest toDeleteProductRequest(String id) {
+    public DeleteProductRequest toDeleteProductRequest(final String id) {
         return DeleteProductRequest.newBuilder()
                 .setId(id)
                 .build();
@@ -135,8 +144,10 @@ public class ProductMapper {
      * @param onlyAvailable The availability filter (optional)
      * @return ListProductsRequest object
      */
-    public ListProductsRequest toListProductsRequest(Integer page, Integer pageSize, Boolean onlyAvailable) {
-        ListProductsRequest.Builder builder = ListProductsRequest.newBuilder();
+    public ListProductsRequest toListProductsRequest(final Integer page,
+                                                     final Integer pageSize,
+                                                     final Boolean onlyAvailable) {
+        final ListProductsRequest.Builder builder = ListProductsRequest.newBuilder();
         
         if (page != null) {
             builder.setPage(page);
@@ -146,6 +157,49 @@ public class ProductMapper {
         }
         if (onlyAvailable != null) {
             builder.setOnlyAvailable(onlyAvailable);
+        }
+        
+        return builder.build();
+    }
+
+    /**
+     * Builds ListProductsRequest from pagination, availability filter, and price range
+     * @param page The page number (optional)
+     * @param pageSize The page size (optional)
+     * @param onlyAvailable The availability filter (optional)
+     * @param minPrice The minimum price filter (optional)
+     * @param maxPrice The maximum price filter (optional)
+     * @param currency The currency for price filters (optional)
+     * @return ListProductsRequest object
+     */
+    public ListProductsRequest toListProductsRequest(final Integer page,
+                                                     final Integer pageSize,
+                                                     final Boolean onlyAvailable,
+                                                     final Double minPrice,
+                                                     final Double maxPrice,
+                                                     final String currency) {
+        final ListProductsRequest.Builder builder = ListProductsRequest.newBuilder();
+        
+        if (page != null) {
+            builder.setPage(page);
+        }
+        if (pageSize != null) {
+            builder.setPageSize(pageSize);
+        }
+        if (onlyAvailable != null) {
+            builder.setOnlyAvailable(onlyAvailable);
+        }
+        if (minPrice != null && currency != null) {
+            builder.setMinPrice(Money.newBuilder()
+                    .setAmount(minPrice)
+                    .setCurrency(currency)
+                    .build());
+        }
+        if (maxPrice != null && currency != null) {
+            builder.setMaxPrice(Money.newBuilder()
+                    .setAmount(maxPrice)
+                    .setCurrency(currency)
+                    .build());
         }
         
         return builder.build();

@@ -1,10 +1,21 @@
 package com.nuclei.bff.mappers;
 
-import com.nuclei.bff.dto.CreateOrderHttpRequest;
-import com.nuclei.bff.dto.OrderView;
+import com.nuclei.bff.dto.CreateOrderRequestDto;
+import com.nuclei.bff.dto.MoneyDto;
+import com.nuclei.bff.dto.OrderDto;
 import com.nuclei.bff.dto.Pagination;
-import com.nuclei.bff.dto.UpdateOrderStatusHttpRequest;
-import com.nuclei.order.v1.messages.*;
+import com.nuclei.bff.dto.UpdateOrderStatusRequestDto;
+import com.nuclei.order.v1.messages.Address;
+import com.nuclei.order.v1.messages.CancelOrderRequest;
+import com.nuclei.order.v1.messages.CreateOrderRequest;
+import com.nuclei.order.v1.messages.GetOrderByIdRequest;
+import com.nuclei.order.v1.messages.ListOrdersRequest;
+import com.nuclei.order.v1.messages.Order;
+import com.nuclei.order.v1.messages.OrderItem;
+import com.nuclei.order.v1.messages.OrderStatus;
+import com.nuclei.order.v1.messages.PaymentMethod;
+import com.nuclei.order.v1.messages.RequestOrderItem;
+import com.nuclei.order.v1.messages.UpdateOrderStatusRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -15,19 +26,19 @@ import java.util.stream.Collectors;
 public class OrderMapper {
 
     /**
-     * Maps CreateOrderHttpRequest to OrderView
+     * Maps CreateOrderRequestDto to OrderDto
      * @param request The HTTP request containing order creation data
      * @param userId The user ID for the order
-     * @return OrderView object ready for order creation
+     * @return OrderDto object ready for order creation
      */
-    public OrderView toOrderView(CreateOrderHttpRequest request, String userId) {
-        OrderView.Address shippingAddress = buildShippingAddress(request);
-        OrderView.Address billingAddress = buildBillingAddress(request, shippingAddress);
+    public OrderDto toOrderView(final CreateOrderRequestDto request,
+                                final String userId) {
+        final OrderDto.Address shippingAddress = buildShippingAddress(request);
+        final OrderDto.Address billingAddress = buildBillingAddress(request, shippingAddress);
         
-        return OrderView.builder()
+        return OrderDto.builder()
                 .userId(userId)
                 .items(mapOrderItems(request))
-                .currency(request.getCurrency())
                 .paymentMethod(request.getPaymentMethod())
                 .shippingAddress(shippingAddress)
                 .billingAddress(billingAddress)
@@ -37,37 +48,64 @@ public class OrderMapper {
     }
 
     /**
-     * Maps Order gRPC message to OrderView DTO
+     * Maps Order gRPC message to OrderDto DTO
      * @param order The gRPC Order message
-     * @return OrderView DTO object
+     * @return OrderDto DTO object
      */
-    public OrderView toOrderView(Order order) {
-        OrderView view = new OrderView();
+    public OrderDto toOrderView(final Order order) {
+        final OrderDto view = new OrderDto();
         view.setId(order.getOrderId()); // Business order ID (S-AAAAA-ZZZ-WW format)
         view.setUserId(order.getUserId());
         
-        List<OrderView.Item> items = new ArrayList<>();
-        for (OrderItem orderItem : order.getItemsList()) {
-            OrderView.Item item = new OrderView.Item();
+        final List<OrderDto.Item> items = new ArrayList<>();
+        for (final OrderItem orderItem : order.getItemsList()) {
+            final OrderDto.Item item = new OrderDto.Item();
             item.setProductId(orderItem.getProductId());
             item.setQuantity(orderItem.getQuantity());
-            item.setUnitPrice(orderItem.getUnitPrice().getAmount()); // Amount in major units
-            item.setTotalPrice(orderItem.getTotalPrice().getAmount()); // Amount in major units
+            item.setUnitPrice(MoneyDto.builder()
+                    .amount(orderItem.getUnitPrice().getAmount())
+                    .currency(orderItem.getUnitPrice().getCurrency())
+                    .build());
+            item.setTotalPrice(MoneyDto.builder()
+                    .amount(orderItem.getTotalPrice().getAmount())
+                    .currency(orderItem.getTotalPrice().getCurrency())
+                    .build());
             item.setMetadata(orderItem.getMetadataMap());
             items.add(item);
         }
         view.setItems(items);
         
-        view.setTotalAmount(order.getTotal().getAmount()); // Amount in major units
-        view.setCurrency(order.getTotal().getCurrency());
+        // Set MoneyDto fields
+        view.setSubtotal(MoneyDto.builder()
+                .amount(order.getSubtotal().getAmount())
+                .currency(order.getSubtotal().getCurrency())
+                .build());
+        view.setTax(MoneyDto.builder()
+                .amount(order.getTax().getAmount())
+                .currency(order.getTax().getCurrency())
+                .build());
+        view.setShipping(MoneyDto.builder()
+                .amount(order.getShipping().getAmount())
+                .currency(order.getShipping().getCurrency())
+                .build());
+        view.setDiscounts(MoneyDto.builder()
+                .amount(order.getDiscounts().getAmount())
+                .currency(order.getDiscounts().getCurrency())
+                .build());
+        view.setTotal(MoneyDto.builder()
+                .amount(order.getTotal().getAmount())
+                .currency(order.getTotal().getCurrency())
+                .build());
+        
         view.setStatus(order.getStatus().name());
+        view.setPaymentStatus(order.getPaymentStatus().name());
         view.setPaymentMethod(order.getPaymentMethod().name());
         
         // Shipping address
         if (order.hasShippingAddress()) {
-            view.setShippingAddress(OrderView.Address.builder()
+            view.setShippingAddress(OrderDto.Address.builder()
                     .streetLine1(order.getShippingAddress().getStreetLine1())
-                    .streetLine2(order.getShippingAddress().hasStreetLine2() ? order.getShippingAddress().getStreetLine2() : null)
+                    .streetLine2(order.getShippingAddress().hasStreetLine2() ? order.getShippingAddress().getStreetLine2() : "")
                     .city(order.getShippingAddress().getCity())
                     .state(order.getShippingAddress().getState())
                     .postalCode(order.getShippingAddress().getPostalCode())
@@ -77,9 +115,9 @@ public class OrderMapper {
         
         // Billing address (optional)
         if (order.hasBillingAddress()) {
-            view.setBillingAddress(OrderView.Address.builder()
+            view.setBillingAddress(OrderDto.Address.builder()
                     .streetLine1(order.getBillingAddress().getStreetLine1())
-                    .streetLine2(order.getBillingAddress().hasStreetLine2() ? order.getBillingAddress().getStreetLine2() : null)
+                    .streetLine2(order.getBillingAddress().hasStreetLine2() ? order.getBillingAddress().getStreetLine2() : "")
                     .city(order.getBillingAddress().getCity())
                     .state(order.getBillingAddress().getState())
                     .postalCode(order.getBillingAddress().getPostalCode())
@@ -88,54 +126,57 @@ public class OrderMapper {
         }
         
         view.setAppliedCoupons(order.getAppliedCouponsList());
+        if (order.hasReservationId()) {
+            view.setReservationId(order.getReservationId());
+        }
+        view.setVersion(String.valueOf(order.getVersion()));
         view.setCreatedAt(order.getCreatedAt());
         view.setUpdatedAt(order.getUpdatedAt());
         return view;
     }
 
     /**
-     * Maps a list of Order gRPC messages to a list of OrderView DTOs
+     * Maps a list of Order gRPC messages to a list of OrderDto DTOs
      * @param orders The list of gRPC Order messages
-     * @return List of OrderView DTO objects
+     * @return List of OrderDto DTO objects
      */
-    public List<OrderView> toOrderViewList(List<Order> orders) {
+    public List<OrderDto> toOrderViewList(final List<Order> orders) {
         return orders.stream()
                 .map(this::toOrderView)
                 .collect(Collectors.toList());
     }
 
     /**
-     * Builds CreateOrderRequest from OrderView DTO and idempotency key
-     * @param orderView The OrderView DTO
+     * Builds CreateOrderRequest from OrderDto DTO and idempotency key
+     * @param order The OrderDto DTO
      * @param idempotencyKey The idempotency key (optional)
      * @return CreateOrderRequest object
      */
-    public CreateOrderRequest toCreateOrderRequest(OrderView orderView, String idempotencyKey) {
-        CreateOrderRequest.Builder builder = CreateOrderRequest.newBuilder()
-                .setUserId(orderView.getUserId())
-                .setShippingAddress(toAddress(orderView.getShippingAddress()));
+    public CreateOrderRequest toCreateOrderRequest(final OrderDto order,
+                                                   final String idempotencyKey) {
+        final CreateOrderRequest.Builder builder = CreateOrderRequest.newBuilder()
+                .setUserId(order.getUserId())
+                .setShippingAddress(toAddress(order.getShippingAddress()));
         
-        if (orderView.getBillingAddress() != null) {
-            builder.setBillingAddress(toAddress(orderView.getBillingAddress()));
+        if (order.getBillingAddress() != null) {
+            builder.setBillingAddress(toAddress(order.getBillingAddress()));
         }
-        if (orderView.getPaymentMethod() != null) {
-            builder.setPaymentMethod(PaymentMethod.valueOf(orderView.getPaymentMethod()));
+        if (order.getPaymentMethod() != null) {
+            builder.setPaymentMethod(PaymentMethod.valueOf(order.getPaymentMethod()));
         }
-        if (orderView.getCurrency() != null) {
-            builder.setCurrency(orderView.getCurrency());
-        }
+        // Currency is now handled within MoneyDto objects, so we don't need to set it separately
         if (idempotencyKey != null) {
             builder.setIdempotencyKey(idempotencyKey);
         }
         
         // Add coupons if provided
-        if (orderView.getAppliedCoupons() != null && !orderView.getAppliedCoupons().isEmpty()) {
-            builder.addAllCoupons(orderView.getAppliedCoupons());
+        if (order.getAppliedCoupons() != null && !order.getAppliedCoupons().isEmpty()) {
+            builder.addAllCoupons(order.getAppliedCoupons());
         }
 
         // Add order items
-        for (OrderView.Item item : orderView.getItems()) {
-            RequestOrderItem.Builder itemBuilder = RequestOrderItem.newBuilder()
+        for (final OrderDto.Item item : order.getItems()) {
+            final RequestOrderItem.Builder itemBuilder = RequestOrderItem.newBuilder()
                     .setProductId(item.getProductId())
                     .setQuantity(item.getQuantity());
             if (item.getMetadata() != null) {
@@ -152,7 +193,7 @@ public class OrderMapper {
      * @param orderId The order ID
      * @return GetOrderByIdRequest object
      */
-    public GetOrderByIdRequest toGetOrderByIdRequest(String orderId) {
+    public GetOrderByIdRequest toGetOrderByIdRequest(final String orderId) {
         return GetOrderByIdRequest.newBuilder()
                 .setOrderId(orderId)
                 .build();
@@ -167,8 +208,12 @@ public class OrderMapper {
      * @param createdTo The created to date filter (optional)
      * @return ListOrdersRequest object
      */
-    public ListOrdersRequest toListOrdersRequest(Pagination pagination, String userId, String status, String createdFrom, String createdTo) {
-        ListOrdersRequest.Builder builder = ListOrdersRequest.newBuilder()
+    public ListOrdersRequest toListOrdersRequest(final Pagination pagination,
+                                                 final String userId,
+                                                 final String status,
+                                                 final String createdFrom,
+                                                 final String createdTo) {
+        final ListOrdersRequest.Builder builder = ListOrdersRequest.newBuilder()
                 .setPage(pagination.getPage())
                 .setPageSize(pagination.getPageSize());
         
@@ -194,8 +239,9 @@ public class OrderMapper {
      * @param request The status update request
      * @return UpdateOrderStatusRequest object
      */
-    public UpdateOrderStatusRequest toUpdateOrderStatusRequest(String orderId, UpdateOrderStatusHttpRequest request) {
-        UpdateOrderStatusRequest.Builder builder = UpdateOrderStatusRequest.newBuilder()
+    public UpdateOrderStatusRequest toUpdateOrderStatusRequest(final String orderId,
+                                                               final UpdateOrderStatusRequestDto request) {
+        final UpdateOrderStatusRequest.Builder builder = UpdateOrderStatusRequest.newBuilder()
                 .setOrderId(orderId)
                 .setStatus(OrderStatus.valueOf(request.getStatus()));
         
@@ -216,8 +262,10 @@ public class OrderMapper {
      * @param expectedVersion The expected version (optional)
      * @return CancelOrderRequest object
      */
-    public CancelOrderRequest toCancelOrderRequest(String orderId, String reason, Long expectedVersion) {
-        CancelOrderRequest.Builder builder = CancelOrderRequest.newBuilder()
+    public CancelOrderRequest toCancelOrderRequest(final String orderId,
+                                                   final String reason,
+                                                   final Long expectedVersion) {
+        final CancelOrderRequest.Builder builder = CancelOrderRequest.newBuilder()
                 .setOrderId(orderId);
         
         if (reason != null) {
@@ -231,12 +279,12 @@ public class OrderMapper {
     }
 
     /**
-     * Converts OrderView.Address to gRPC Address
-     * @param address The OrderView.Address
+     * Converts OrderDto.Address to gRPC Address
+     * @param address The OrderDto.Address
      * @return gRPC Address object
      */
-    private Address toAddress(OrderView.Address address) {
-        Address.Builder builder = Address.newBuilder()
+    private Address toAddress(final OrderDto.Address address) {
+        final Address.Builder builder = Address.newBuilder()
                 .setStreetLine1(address.getStreetLine1())
                 .setCity(address.getCity())
                 .setState(address.getState())
@@ -251,9 +299,9 @@ public class OrderMapper {
     }
 
     /**
-     * Maps order items from request to OrderView.Item
+     * Maps order items from request to OrderDto.Item
      */
-    private List<OrderView.Item> mapOrderItems(CreateOrderHttpRequest request) {
+    private List<OrderDto.Item> mapOrderItems(final CreateOrderRequestDto request) {
         return request.getItems().stream()
                 .map(this::mapOrderItem)
                 .collect(Collectors.toList());
@@ -262,8 +310,8 @@ public class OrderMapper {
     /**
      * Maps a single order item
      */
-    private OrderView.Item mapOrderItem(CreateOrderHttpRequest.Item item) {
-        return OrderView.Item.builder()
+    private OrderDto.Item mapOrderItem(final CreateOrderRequestDto.Item item) {
+        return OrderDto.Item.builder()
                 .productId(item.getProductId())
                 .quantity(item.getQuantity())
                 .metadata(item.getMetadata())
@@ -273,8 +321,8 @@ public class OrderMapper {
     /**
      * Builds shipping address from request
      */
-    private OrderView.Address buildShippingAddress(CreateOrderHttpRequest request) {
-        return OrderView.Address.builder()
+    private OrderDto.Address buildShippingAddress(final CreateOrderRequestDto request) {
+        return OrderDto.Address.builder()
                 .streetLine1(request.getShippingStreetLine1())
                 .streetLine2(request.getShippingStreetLine2())
                 .city(request.getShippingCity())
@@ -287,9 +335,9 @@ public class OrderMapper {
     /**
      * Builds billing address from request, falls back to shipping address if billing not provided
      */
-    private OrderView.Address buildBillingAddress(CreateOrderHttpRequest request, OrderView.Address shippingAddress) {
+    private OrderDto.Address buildBillingAddress(final CreateOrderRequestDto request, final OrderDto.Address shippingAddress) {
         if (request.getBillingStreetLine1() != null && request.getBillingCity() != null) {
-            return OrderView.Address.builder()
+            return OrderDto.Address.builder()
                     .streetLine1(request.getBillingStreetLine1())
                     .streetLine2(request.getBillingStreetLine2())
                     .city(request.getBillingCity())
@@ -297,9 +345,8 @@ public class OrderMapper {
                     .postalCode(request.getBillingPostalCode())
                     .country(request.getBillingCountry())
                     .build();
-        } else {
-            // Use shipping address as billing address if not provided
-            return shippingAddress;
         }
+        // Use shipping address as billing address if not provided
+        return shippingAddress;
     }
 }

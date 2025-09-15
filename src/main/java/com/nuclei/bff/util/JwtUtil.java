@@ -27,7 +27,7 @@ public final class JwtUtil {
 
   public static String generateToken(final String userId, final String role) {
     final Instant now = Instant.now();
-    String token = Jwts.builder()
+    final String token = Jwts.builder()
         .setSubject(userId)
         .claim("role", role)
         .claim("userId", userId)
@@ -47,7 +47,7 @@ public final class JwtUtil {
           .build()
           .parseClaimsJws(token)
           .getBody();
-    } catch (Exception e) {
+    } catch (final Exception e) {
       log.error("Error parsing JWT claims: {}", e.getMessage());
       throw e;
     }
@@ -58,7 +58,7 @@ public final class JwtUtil {
       final Claims claims = parseClaims(token);
       final String role = claims.get("role", String.class);
       return "ADMIN".equals(role) || "SUPER_ADMIN".equals(role);
-    } catch (Exception ex) {
+    } catch (final Exception ex) {
       log.warn("Error checking admin role: {}", ex.getMessage());
       return false;
     }
@@ -68,7 +68,7 @@ public final class JwtUtil {
     try {
       parseClaims(token);
       return true;
-    } catch (Exception e) {
+    } catch (final Exception e) {
       log.debug("Token validation failed: {}", e.getMessage());
       return false;
     }
@@ -76,9 +76,9 @@ public final class JwtUtil {
 
   public static String getUserIdFromToken(final String token) {
     try {
-      Claims claims = parseClaims(token);
+      final Claims claims = parseClaims(token);
       return claims.get("userId", String.class);
-    } catch (Exception e) {
+    } catch (final Exception e) {
       log.error("Error extracting user ID from token: {}", e.getMessage());
       throw e;
     }
@@ -86,9 +86,9 @@ public final class JwtUtil {
 
   public static String getEmailFromToken(final String token) {
     try {
-      Claims claims = parseClaims(token);
+      final Claims claims = parseClaims(token);
       return claims.getSubject();
-    } catch (Exception e) {
+    } catch (final Exception e) {
       log.error("Error extracting email from token: {}", e.getMessage());
       throw e;
     }
@@ -96,9 +96,9 @@ public final class JwtUtil {
 
   public static String getRoleFromToken(final String token) {
     try {
-      Claims claims = parseClaims(token);
+      final Claims claims = parseClaims(token);
       return claims.get("role", String.class);
-    } catch (Exception e) {
+    } catch (final Exception e) {
       log.error("Error extracting role from token: {}", e.getMessage());
       throw e;
     }

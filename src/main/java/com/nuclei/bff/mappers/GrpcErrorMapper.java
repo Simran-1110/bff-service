@@ -1,4 +1,4 @@
-package com.nuclei.bff.util;
+package com.nuclei.bff.mappers;
 
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -9,8 +9,7 @@ import java.util.Map;
 import java.util.function.BiFunction;
 
 public final class GrpcErrorMapper {
-  private GrpcErrorMapper() {}
-
+  
   /**
    * Mapping from gRPC Status.Code to HTTP status and message transformer
    * Using immutable Map for O(1) lookup performance instead of switch-case O(n)
@@ -34,6 +33,8 @@ public final class GrpcErrorMapper {
   private static final BiFunction<String, StatusRuntimeException, ResponseStatusException> DEFAULT_ERROR_HANDLER = 
       (msg, e) -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, msg, e);
 
+  private GrpcErrorMapper() {}
+
   /**
    * Maps gRPC StatusRuntimeException to Spring ResponseStatusException
    * Time Complexity: O(1) using HashMap lookup
@@ -41,9 +42,9 @@ public final class GrpcErrorMapper {
    * @param e The gRPC StatusRuntimeException
    * @return ResponseStatusException with appropriate HTTP status
    */
-  public static ResponseStatusException toHttp(StatusRuntimeException e) {
-    Status.Code code = e.getStatus().getCode();
-    String message = e.getStatus().getDescription() != null ? e.getStatus().getDescription() : e.getMessage();
+  public static ResponseStatusException toHttp(final StatusRuntimeException e) {
+    final Status.Code code = e.getStatus().getCode();
+    final String message = e.getStatus().getDescription() != null ? e.getStatus().getDescription() : e.getMessage();
     
     return ERROR_MAPPING.getOrDefault(code, DEFAULT_ERROR_HANDLER).apply(message, e);
   }

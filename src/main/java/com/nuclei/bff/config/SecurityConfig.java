@@ -36,32 +36,36 @@ public class SecurityConfig {
 
     @Bean
     @ConditionalOnProperty(name = "spring.security.enabled", havingValue = "true", matchIfMissing = true)
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-            .cors().and()  // Enable CORS
-            .csrf().disable()
-            .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            .and()
-            .authorizeRequests()
-                .antMatchers("/api/v1/auth/**").permitAll()
-                .antMatchers("/api/v1/users/register", "/api/v1/users/login").permitAll()
-                .antMatchers("/api/v1/users/**").authenticated()
-                .antMatchers("/api/v1/orders/**").authenticated()
-                .antMatchers("/api/v1/products/**").permitAll()
-                .antMatchers("/api/v1/health/**").permitAll() // Allow health checks
-                .anyRequest().authenticated()
-            .and()
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-        
-        return http.build();
+    public SecurityFilterChain filterChain(final HttpSecurity http) {
+        try {
+            http
+                .cors().and()  // Enable CORS
+                .csrf().disable()
+                .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                .and()
+                .authorizeRequests()
+                    .antMatchers("/api/v1/auth/**").permitAll()
+                    .antMatchers("/api/v1/users/register", "/api/v1/users/login").permitAll()
+                    .antMatchers("/api/v1/users/**").authenticated()
+                    .antMatchers("/api/v1/orders/**").authenticated()
+                    .antMatchers("/api/v1/products/**").permitAll()
+                    .antMatchers("/api/v1/health/**").permitAll() // Allow health checks
+                    .anyRequest().authenticated()
+                .and()
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            
+            return http.build();
+        } catch (final Exception e) {
+            throw new IllegalStateException("Failed to configure security filter chain", e);
+        }
     }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
+        final CorsConfiguration configuration = new CorsConfiguration();
         
         // Get allowed origins from environment variable or use defaults
-        String allowedOrigins = System.getenv("ALLOWED_ORIGINS");
+        final String allowedOrigins = System.getenv("ALLOWED_ORIGINS");
         if (allowedOrigins != null && !allowedOrigins.isEmpty()) {
             configuration.setAllowedOriginPatterns(Arrays.asList(allowedOrigins.split(",")));
         } else {
@@ -92,8 +96,8 @@ public class SecurityConfig {
         
         // Set max age for preflight requests
         configuration.setMaxAge(3600L);
-        
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
+        final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         
         return source;

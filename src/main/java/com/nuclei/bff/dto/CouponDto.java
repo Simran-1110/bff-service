@@ -7,7 +7,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class CouponView {
+public class CouponDto {
     private String id;
     private String code;
     private Double discountPercentage;

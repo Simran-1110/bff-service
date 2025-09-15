@@ -5,7 +5,7 @@ import lombok.*;
 
 @Data @NoArgsConstructor @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class UserView {
+public class UserDto {
   private String userId;
   private String fullName;
   private String email;

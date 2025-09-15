@@ -8,6 +8,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -25,21 +26,22 @@ import java.util.Collections;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(final HttpServletRequest request,
+                                    final HttpServletResponse response,
+                                    final FilterChain filterChain) throws ServletException, IOException {
         try {
-            String jwt = getJwtFromRequest(request);
+            final String jwt = getJwtFromRequest(request);
 
             if (StringUtils.hasText(jwt)) {
                 log.debug("Processing JWT token for request: {} {}", request.getMethod(), request.getRequestURI());
                 
                 if (JwtUtil.isValidToken(jwt)) {
-                    String userId = JwtUtil.getUserIdFromToken(jwt);
-                    String role = JwtUtil.getRoleFromToken(jwt);
+                    final String userId = JwtUtil.getUserIdFromToken(jwt);
+                    final String role = JwtUtil.getRoleFromToken(jwt);
                     log.debug("JWT token valid for user ID: {} with role: {}", userId, role);
                     
                     // Create UserDetails directly from token claims (no need to call user service)
-                    UserDetails userDetails = User.builder()
+                    final UserDetails userDetails = User.builder()
                             .username(userId)
                             .password("") // We don't store passwords in BFF
                             .authorities(Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role)))
@@ -49,9 +51,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             .disabled(false)
                             .build();
                     
-                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                    final UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
-                    authentication.setDetails(new org.springframework.security.web.authentication.WebAuthenticationDetailsSource().buildDetails(request));
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                     log.debug("Authentication set for user ID: {} with authorities: {}", userId, userDetails.getAuthorities());
@@ -69,10 +71,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private String getJwtFromRequest(HttpServletRequest request) {
-        String bearerToken = request.getHeader("Authorization");
+    private String getJwtFromRequest(final HttpServletRequest request) {
+        final String bearerToken = request.getHeader("Authorization");
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
-            String token = bearerToken.substring(7);
+            final String token = bearerToken.substring(7);
             log.debug("Extracted JWT token from Authorization header: {}...", 
                      token.substring(0, Math.min(20, token.length())));
             return token;

@@ -1,8 +1,8 @@
 package com.nuclei.bff.cache;
 
-import com.nuclei.bff.dto.ProductView;
+import com.nuclei.bff.dto.ProductDto;
 import com.nuclei.bff.services.ICacheService;
-import com.nuclei.bff.services.RedisCacheServiceImpl;
+import com.nuclei.bff.services.impl.RedisCacheServiceImpl;
 import com.nuclei.bff.util.RedisCacheUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,8 +16,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,31 +51,31 @@ class RedisCacheServiceTest {
     void testSetAndGetProduct() {
         // Given
         String productId = "test-product-123";
-        ProductView product = new ProductView();
+        ProductDto product = new ProductDto();
         product.setId(productId);
         product.setName("Test Product");
 
         // When
         cacheService.setProduct(productId, product);
-        ProductView retrieved = cacheService.getProduct(productId);
+        ProductDto retrieved = cacheService.getProduct(productId);
 
         // Then
         verify(cacheUtil).set("product:" + productId, product, 3600L);
-        verify(cacheUtil).get("product:" + productId, ProductView.class);
+        verify(cacheUtil).get("product:" + productId, ProductDto.class);
     }
 
     @Test
     void testSetAndGetProductList() {
         // Given
         String cacheKey = "test-list-key";
-        List<ProductView> products = Arrays.asList(
+        List<ProductDto> products = Arrays.asList(
             createProduct("1", "Product 1"),
             createProduct("2", "Product 2")
         );
 
         // When
         cacheService.setProductList(cacheKey, products);
-        List<ProductView> retrieved = cacheService.getProductList(cacheKey);
+        List<ProductDto> retrieved = cacheService.getProductList(cacheKey);
 
         // Then
         verify(cacheUtil).set("product:list:" + cacheKey, products, 1800L);
@@ -127,8 +125,8 @@ class RedisCacheServiceTest {
         verify(cacheUtil).deletePattern(pattern);
     }
 
-    private ProductView createProduct(String id, String name) {
-        ProductView product = new ProductView();
+    private ProductDto createProduct(String id, String name) {
+        ProductDto product = new ProductDto();
         product.setId(id);
         product.setName(name);
         return product;

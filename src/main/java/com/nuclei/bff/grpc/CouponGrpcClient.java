@@ -1,12 +1,19 @@
 package com.nuclei.bff.grpc;
 
-import com.nuclei.bff.dto.CouponView;
+import com.nuclei.bff.dto.CouponDto;
 import com.nuclei.bff.dto.Pagination;
 import com.nuclei.bff.mappers.CouponMapper;
-import com.nuclei.bff.ports.ICouponService;
-import com.nuclei.bff.util.GrpcErrorMapper;
+import com.nuclei.bff.services.ICouponService;
+import com.nuclei.bff.mappers.GrpcErrorMapper;
 import com.nuclei.order.v1.services.CouponServiceGrpc;
-import com.nuclei.order.v1.messages.*;
+import com.nuclei.order.v1.messages.Coupon;
+import com.nuclei.order.v1.messages.CreateCouponRequest;
+import com.nuclei.order.v1.messages.DeleteCouponRequest;
+import com.nuclei.order.v1.messages.DeleteCouponResponse;
+import com.nuclei.order.v1.messages.GetCouponByCodeRequest;
+import com.nuclei.order.v1.messages.ListCouponsRequest;
+import com.nuclei.order.v1.messages.ListCouponsResponse;
+import com.nuclei.order.v1.messages.UpdateCouponRequest;
 import io.grpc.ManagedChannel;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
@@ -26,10 +33,10 @@ public class CouponGrpcClient implements ICouponService {
     }
 
     @Override
-    public CouponView create(String code, Double discountPercentage) {
+    public CouponDto create(final String code, final Double discountPercentage) {
         try {
-            CreateCouponRequest request = couponMapper.toCreateCouponRequest(code, discountPercentage);
-            Coupon coupon = stub().createCoupon(request).getCoupon();
+            final CreateCouponRequest request = couponMapper.toCreateCouponRequest(code, discountPercentage);
+            final Coupon coupon = stub().createCoupon(request).getCoupon();
             return couponMapper.toCouponView(coupon);
         } catch (StatusRuntimeException e) {
             throw GrpcErrorMapper.toHttp(e);
@@ -37,10 +44,10 @@ public class CouponGrpcClient implements ICouponService {
     }
 
     @Override
-    public CouponView getByCode(String code) {
+    public CouponDto getByCode(final String code) {
         try {
-            GetCouponByCodeRequest request = couponMapper.toGetCouponByCodeRequest(code);
-            Coupon coupon = stub().getCouponByCode(request).getCoupon();
+            final GetCouponByCodeRequest request = couponMapper.toGetCouponByCodeRequest(code);
+            final Coupon coupon = stub().getCouponByCode(request).getCoupon();
             return couponMapper.toCouponView(coupon);
         } catch (StatusRuntimeException e) {
             throw GrpcErrorMapper.toHttp(e);
@@ -48,10 +55,10 @@ public class CouponGrpcClient implements ICouponService {
     }
 
     @Override
-    public CouponView update(String code, Double discountPercentage, Boolean isActive) {
+    public CouponDto update(final String code, final Double discountPercentage, final Boolean isActive) {
         try {
-            UpdateCouponRequest request = couponMapper.toUpdateCouponRequest(code, discountPercentage, isActive);
-            Coupon coupon = stub().updateCoupon(request).getCoupon();
+            final UpdateCouponRequest request = couponMapper.toUpdateCouponRequest(code, discountPercentage, isActive);
+            final Coupon coupon = stub().updateCoupon(request).getCoupon();
             return couponMapper.toCouponView(coupon);
         } catch (StatusRuntimeException e) {
             throw GrpcErrorMapper.toHttp(e);
@@ -59,10 +66,10 @@ public class CouponGrpcClient implements ICouponService {
     }
 
     @Override
-    public boolean delete(String code) {
+    public boolean delete(final String code) {
         try {
-            DeleteCouponRequest request = couponMapper.toDeleteCouponRequest(code);
-            DeleteCouponResponse response = stub().deleteCoupon(request);
+            final DeleteCouponRequest request = couponMapper.toDeleteCouponRequest(code);
+            final DeleteCouponResponse response = stub().deleteCoupon(request);
             return response.getSuccess();
         } catch (StatusRuntimeException e) {
             throw GrpcErrorMapper.toHttp(e);
@@ -70,10 +77,10 @@ public class CouponGrpcClient implements ICouponService {
     }
 
     @Override
-    public List<CouponView> list(Pagination p, Boolean isActive) {
+    public List<CouponDto> list(final Pagination p, final Boolean isActive) {
         try {
-            ListCouponsRequest request = couponMapper.toListCouponsRequest(p, isActive);
-            ListCouponsResponse response = stub().listCoupons(request);
+            final ListCouponsRequest request = couponMapper.toListCouponsRequest(p, isActive);
+            final ListCouponsResponse response = stub().listCoupons(request);
             return couponMapper.toCouponViewList(response.getCouponsList());
         } catch (StatusRuntimeException e) {
             throw GrpcErrorMapper.toHttp(e);

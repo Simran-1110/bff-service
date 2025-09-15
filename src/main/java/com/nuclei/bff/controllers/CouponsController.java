@@ -1,10 +1,10 @@
 package com.nuclei.bff.controllers;
 
-import com.nuclei.bff.dto.CouponView;
-import com.nuclei.bff.dto.CreateCouponHttpRequest;
-import com.nuclei.bff.dto.UpdateCouponHttpRequest;
+import com.nuclei.bff.dto.CouponDto;
+import com.nuclei.bff.dto.CreateCouponRequestDto;
+import com.nuclei.bff.dto.UpdateCouponRequestDto;
 import com.nuclei.bff.dto.Pagination;
-import com.nuclei.bff.services.CouponServiceFacade;
+import com.nuclei.bff.services.impl.CouponServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
@@ -21,28 +21,28 @@ import java.util.UUID;
 @Validated
 public class CouponsController {
 
-    private final CouponServiceFacade couponService;
+    private final CouponServiceImpl couponService;
 
     @PostMapping
-    public ResponseEntity<CouponView> create(@Valid @RequestBody CreateCouponHttpRequest req,
-                                           @RequestHeader(value = "Authorization", required = true) String authz,
-                                           @RequestHeader(value = "user-id", required = true) String userId) {
+    public ResponseEntity<CouponDto> create(@Valid @RequestBody CreateCouponRequestDto req,
+                                            @RequestHeader(value = "Authorization", required = true) String authz,
+                                            @RequestHeader(value = "user-id", required = true) String userId) {
         addLoggingContext(authz, userId);
         return ResponseEntity.ok(couponService.create(req.getCode(), req.getDiscountPercentage()));
     }
 
     @GetMapping("/{code}")
-    public ResponseEntity<CouponView> getByCode(@PathVariable String code,
-                                              @RequestHeader(value = "Authorization", required = false) String authz) {
+    public ResponseEntity<CouponDto> getByCode(@PathVariable String code,
+                                               @RequestHeader(value = "Authorization", required = false) String authz) {
         addLoggingContext(authz, null);
         return ResponseEntity.ok(couponService.getByCode(code));
     }
 
     @PatchMapping("/{code}")
-    public ResponseEntity<CouponView> update(@PathVariable String code,
-                                           @Valid @RequestBody UpdateCouponHttpRequest req,
-                                           @RequestHeader(value = "Authorization", required = true) String authz,
-                                           @RequestHeader(value = "user-id", required = true) String userId) {
+    public ResponseEntity<CouponDto> update(@PathVariable String code,
+                                            @Valid @RequestBody UpdateCouponRequestDto req,
+                                            @RequestHeader(value = "Authorization", required = true) String authz,
+                                            @RequestHeader(value = "user-id", required = true) String userId) {
         addLoggingContext(authz, userId);
         return ResponseEntity.ok(couponService.update(code, req.getDiscountPercentage(), req.getIsActive()));
     }
@@ -57,7 +57,7 @@ public class CouponsController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CouponView>> list(@RequestParam(defaultValue = "1") int page,
+    public ResponseEntity<List<CouponDto>> list(@RequestParam(defaultValue = "1") int page,
                                                 @RequestParam(name = "page_size", defaultValue = "20") int pageSize,
                                                 @RequestParam(required = false) Boolean isActive,
                                                 @RequestHeader(value = "Authorization", required = false) String authz) {
